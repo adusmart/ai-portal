@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI System - User Portal</title>
+  <style>
+    :root { --bg:#0b1120; --card:#182234; --input:#0f172a; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#3b82f6; --ok:#22c55e; --err:#ef4444; }
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .box { width: 100%; max-width: 480px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+    .app { display: none; width: 100%; max-width: 920px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+    h2, h3 { margin: 0 0 12px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab { flex: 1; padding: 10px; border: 1px solid var(--border); background: var(--input); color: var(--text); border-radius: 8px; cursor: pointer; }
+    .tab.active { background: var(--accent); border-color: var(--accent); }
+    input, textarea { width: 100%; padding: 10px 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--input); color: var(--text); }
+    button { padding: 10px 14px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #334155; }
+    .msg { font-size: 13px; margin-top: 8px; min-height: 18px; }
+    .ok { color: var(--ok); } .err { color: var(--err); }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; flex-wrap: wrap; }
+    .msgs { height: 340px; overflow-y: auto; background: #020617; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .m { margin-bottom: 10px; padding: 10px; border-radius: 8px; max-width: 82%; }
+    .u { background: #1d4ed8; margin-left: auto; }
+    .b { background: #1e293b; }
+    .row { display: flex; gap: 8px; }
+    .hidden { display: none; }
+    img.preview { max-width: 240px; border-radius: 8px; margin-top: 8px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="box" id="authBox">
+    <h2>AI Portal</h2>
+    <div class="tabs">
+      <button class="tab active" id="tabLogin" onclick="switchTab('login')">Login</button>
+      <button class="tab" id="tabSignup" onclick="switchTab('signup')">Sign Up</button>
+    </div>
+
+    <form id="loginForm" onsubmit="doLogin(event)">
+      <input type="email" id="loginEmail" placeholder="Email" required />
+      <input type="password" id="loginPassword" placeholder="Password" required />
+      <button type="submit" style="width:100%">ግባ (Login)</button>
+    </form>
+
+    <form id="signupForm" class="hidden" onsubmit="sendOtp(event)">
+      <input type="text" id="firstName" placeholder="First Name" required />
+      <input type="text" id="lastName" placeholder="Last Name" required />
+      <input type="tel" id="phone" placeholder="Phone" required />
+      <input type="email" id="signupEmail" placeholder="Gmail" required />
+      <input type="password" id="signupPassword" placeholder="Password" required />
+      <button type="submit" style="width:100%">OTP ላክ (Send Gmail Code)</button>
+    </form>
+
+    <div id="otpBox" class="hidden" style="margin-top:10px;">
+      <input type="text" id="otpCode" placeholder="6-digit OTP from Gmail" maxlength="6" />
+      <button onclick="verifyAndSignup()" style="width:100%;background:#16a34a;">አረጋግጥ እና ተመዝገብ</button>
+    </div>
+
+    <div class="msg" id="authMsg"></div>
+  </div>
+
+  <div class="app" id="appBox">
+    <div class="top">
+      <div><strong id="who"></strong></div>
+      <div class="row">
+        <a href="/admin" style="color:#93c5fd;align-self:center;">Admin</a>
+        <button class="secondary" onclick="logout()">ውጣ</button>
+      </div>
+    </div>
+    <div class="msgs" id="msgs"></div>
+    <div class="row">
+      <input type="text" id="prompt" placeholder="ጥያቄ ጻፍ..." style="margin:0" onkeydown="if(event.key==='Enter')sendChat()" />
+      <button onclick="sendChat()">ላክ</button>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin;
+    const api = (p) => API_BASE + p;
+    let currentUser = null;
+    let pendingSignup = null;
+
+    function switchTab(t) {
+      document.getElementById('tabLogin').classList.toggle('active', t === 'login');
+      document.getElementById('tabSignup').classList.toggle('active', t === 'signup');
+      document.getElementById('loginForm').classList.toggle('hidden', t !== 'login');
+      document.getElementById('signupForm').classList.toggle('hidden', t !== 'signup');
+      document.getElementById('authMsg').textContent = '';
+    }
+
+    function setMsg(txt, ok = false) {
+      const el = document.getElementById('authMsg');
+      el.textContent = txt;
+      el.className = 'msg ' + (ok ? 'ok' : 'err');
+    }
+
+    async function doLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const res = await fetch(api('/api/login'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) return setMsg(data.error || 'መግባት አልተቻለም');
+      currentUser = data.user;
+      localStorage.setItem('ai_user', JSON.stringify(currentUser));
+      showApp();
+    }
+
+    async function sendOtp(e) {
+      e.preventDefault();
+      pendingSignup = {
+        firstName: document.getElementById('firstName').value.trim(),
+        lastName: document.getElementById('lastName').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        email: document.getElementById('signupEmail').value.trim(),
+        password: document.getElementById('signupPassword').value
+      };
+      const res = await fetch(api('/api/send-otp'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: pendingSignup.email, name: pendingSignup.firstName })
+      });
+      const data = await res.json();
+      if (!res.ok) return setMsg(data.error || 'OTP መላክ አልተሳካም');
+      document.getElementById('otpBox').classList.remove('hidden');
+      setMsg('ኮድ ወደ Gmail ተልኳል።', true);
+    }
+
+    async function verifyAndSignup() {
+      const code = document.getElementById('otpCode').value.trim();
+      const vr = await fetch(api('/api/verify-otp'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: pendingSignup.email, code })
+      });
+      const vd = await vr.json();
+      if (!vr.ok) return setMsg(vd.error || 'ኮድ ስህተት ነው');
+
+      const sr = await fetch(api('/api/signup'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pendingSignup)
+      });
+      const sd = await sr.json();
+      if (!sr.ok) return setMsg(sd.error || 'ምዝገባ አልተሳካም');
+
+      setMsg('ተመዝግበዋል! አሁን በ Login ይግቡ።', true);
+      document.getElementById('otpBox').classList.add('hidden');
+      switchTab('login');
+    }
+
+    function showApp() {
+      document.getElementById('authBox').style.display = 'none';
+      document.getElementById('appBox').style.display = 'block';
+      document.getElementById('who').textContent = `${currentUser.firstName} (${currentUser.email})`;
+    }
+
+    function logout() {
+      localStorage.removeItem('ai_user');
+      currentUser = null;
+      document.getElementById('appBox').style.display = 'none';
+      document.getElementById('authBox').style.display = 'block';
+    }
+
+    function appendMsg(text, who, imgUrl) {
+      const d = document.createElement('div');
+      d.className = 'm ' + (who === 'u' ? 'u' : 'b');
+      d.textContent = text;
+      if (imgUrl) {
+        const im = document.createElement('img');
+        im.src = imgUrl;
+        im.className = 'preview';
+        d.appendChild(im);
+      }
+      const box = document.getElementById('msgs');
+      box.appendChild(d);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChat() {
+      const inp = document.getElementById('prompt');
+      const message = inp.value.trim();
+      if (!message) return;
+      inp.value = '';
+      appendMsg(message, 'u');
+
+      const res = await fetch(api('/api/chat'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message })
+      });
+      const data = await res.json();
+      appendMsg(data.reply || 'መልስ የለም', 'b', data.imageUrl);
+
+      if (currentUser) {
+        fetch(api('/api/user-activities'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user: currentUser.email,
+            module: 'chat',
+            detail: message,
+            time: new Date().toLocaleString(),
+            previewImage: data.imageUrl || ''
+          })
+        });
+      }
+    }
+
+    const saved = localStorage.getItem('ai_user');
+    if (saved) { currentUser = JSON.parse(saved); showApp(); }
+  </script>
+</body>
+</html>
