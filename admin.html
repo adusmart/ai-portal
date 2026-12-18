@@ -1,906 +1,113 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="am">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI Training & Management - Admin Panel</title>
-    <style>
-        :root {
-            --bg-body: #0b1120;
-            --bg-form: #182234;
-            --bg-input: #0f172a;
-            --bg-frame: #020617;
-            --border-color: #334155;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent-green: #16a34a;
-            --accent-blue: #2563eb;
-            --accent-amber: #d97706;
-            --accent-red: #dc2626;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-        body {
-            background-color: var(--bg-body);
-            color: var(--text-main);
-            min-height: 100vh;
-            padding: 1rem;
-            display: flex;
-            justify-content: center;
-            background-size: cover;
-            background-position: center;
-            background-attachment: fixed;
-            transition: background-color 0.25s ease;
-        }
-        .hidden { display: none !important; }
-
-        .admin-shell { width: 100%; max-width: 1000px; display: flex; flex-direction: column; gap: 1rem; }
-        .top-bar {
-            background-color: var(--bg-form);
-            border: 1px solid var(--border-color);
-            border-radius: 0.85rem;
-            padding: 0.9rem 1.2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-            background-size: cover;
-            background-position: center;
-        }
-        .top-bar h1 { font-size: 1.1rem; font-weight: 700; }
-        .badge-admin { background: var(--accent-green); color: #fff; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 999px; }
-
-        .nav-tabs {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.45rem;
-            background-color: var(--bg-form);
-            border: 1px solid var(--border-color);
-            border-radius: 0.75rem;
-            padding: 0.4rem;
-        }
-        .nav-btn { flex: 1; min-width: 120px; padding: 0.62rem; border: none; border-radius: 0.55rem; background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.84rem; cursor: pointer; }
-        .nav-btn.active { background: var(--accent-green); color: #fff; }
-
-        .card {
-            background-color: var(--bg-form);
-            border: 1px solid var(--border-color);
-            border-radius: 0.85rem;
-            padding: 1.15rem;
-            display: flex;
-            flex-direction: column;
-            gap: 0.9rem;
-            background-size: cover;
-            background-position: center;
-            transition: background-color 0.25s ease;
-        }
-        .card h2 { font-size: 1rem; color: var(--text-main); border-bottom: 1px solid var(--border-color); padding-bottom: 0.55rem; }
-
-        .form-group { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.8rem; }
-        .row-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; }
-        label { font-size: 0.84rem; color: #cbd5e1; }
-        input[type="text"], input[type="file"], select, textarea {
-            width: 100%;
-            padding: 0.68rem 0.85rem;
-            border-radius: 0.5rem;
-            border: 1px solid var(--border-color);
-            background: var(--bg-input);
-            color: var(--text-main);
-            outline: none;
-            font-size: 0.9rem;
-        }
-        input[type="color"] { width: 100%; height: 42px; padding: 0.2rem; border-radius: 0.5rem; border: 1px solid var(--border-color); background: var(--bg-input); cursor: pointer; }
-        input:focus, select:focus, textarea:focus { border-color: #22c55e; }
-        textarea { min-height: 75px; resize: vertical; }
-
-        .sub-box {
-            background: rgba(15, 23, 42, 0.78);
-            border: 1px solid var(--border-color);
-            border-radius: 0.75rem;
-            padding: 0.9rem;
-            display: flex;
-            flex-direction: column;
-            gap: 0.7rem;
-        }
-        .sub-box h3 { font-size: 0.92rem; color: #93c5fd; }
-
-        .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-        .btn-green { padding: 0.65rem 1.1rem; border: none; border-radius: 0.5rem; background: var(--accent-green); color: #fff; font-weight: 600; font-size: 0.86rem; cursor: pointer; }
-        .btn-blue { padding: 0.65rem 1.1rem; border: none; border-radius: 0.5rem; background: var(--accent-blue); color: #fff; font-weight: 600; font-size: 0.86rem; cursor: pointer; }
-        .btn-amber { padding: 0.42rem 0.78rem; border: none; border-radius: 0.4rem; background: var(--accent-amber); color: #fff; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-        .btn-danger { padding: 0.42rem 0.78rem; border: none; border-radius: 0.4rem; background: var(--accent-red); color: #fff; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-        .btn-neutral { padding: 0.65rem 1rem; border: 1px solid var(--border-color); border-radius: 0.5rem; background: rgba(15, 23, 42, 0.85); color: var(--text-main); font-weight: 600; font-size: 0.86rem; cursor: pointer; }
-
-        .profile-preview { display: flex; align-items: center; gap: 0.85rem; background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border-color); border-radius: 0.65rem; padding: 0.8rem; }
-        .avatar-lg { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #22c55e; background: #1e293b; flex-shrink: 0; }
-        .profile-info { min-width: 0; flex: 1; }
-        .profile-name { font-size: 0.95rem; font-weight: 700; color: #4ade80; }
-        .profile-bio { font-size: 0.85rem; color: #e2e8f0; margin-top: 0.2rem; word-break: break-word; }
-
-        .list-box { display: flex; flex-direction: column; gap: 0.7rem; }
-        .item-card { background: rgba(15, 23, 42, 0.78); border: 1px solid var(--border-color); border-radius: 0.65rem; padding: 0.85rem; display: flex; flex-direction: column; gap: 0.45rem; }
-        .item-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-        .item-q { font-size: 0.92rem; font-weight: 700; color: #93c5fd; }
-        .item-a { font-size: 0.88rem; color: #e2e8f0; line-height: 1.4; }
-        .item-override { font-size: 0.86rem; color: #fde047; background: rgba(217, 119, 6, 0.16); border-left: 3px solid #f59e0b; padding: 0.45rem 0.65rem; border-radius: 0.35rem; }
-        .item-meta { font-size: 0.8rem; color: var(--text-muted); }
-        .status-pill { font-size: 0.74rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 999px; }
-        .st-active { background: rgba(22, 163, 74, 0.22); color: #86efac; border: 1px solid #22c55e; }
-        .st-blocked { background: rgba(217, 119, 6, 0.25); color: #fcd34d; border: 1px solid #f59e0b; }
-        .st-revoked { background: rgba(220, 38, 38, 0.25); color: #fca5a5; border: 1px solid #ef4444; }
-        .item-actions { display: flex; justify-content: flex-end; gap: 0.45rem; flex-wrap: wrap; margin-top: 0.25rem; }
-
-        .frame-bg-demo {
-            width: 100%; max-width: 440px; height: 175px; margin: 0 auto;
-            background-color: var(--bg-frame); border: 2px dashed #475569; border-radius: 0.75rem;
-            overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center;
-            gap: 0.35rem; padding: 0.75rem; text-align: center; background-size: cover; background-position: center;
-        }
-        .preview-stage { background: #020617; border: 1px solid var(--border-color); border-radius: 0.75rem; padding: 0.9rem; display: flex; flex-direction: column; gap: 0.75rem; }
-        .preview-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid #1e293b; padding-bottom: 0.5rem; }
-        .preview-media-box {
-            display: flex; justify-content: center; align-items: center; min-height: 200px;
-            background-color: var(--bg-frame); border: 1px dashed #334155; border-radius: 0.6rem;
-            padding: 0.65rem; overflow: hidden; background-size: cover; background-position: center;
-        }
-        .preview-media-box img, .preview-media-box video { max-width: 100%; max-height: 280px; border-radius: 0.45rem; }
-
-        .theme-live-stage {
-            margin-top: 0.4rem; min-height: 270px; border-radius: 0.85rem; border: 2px dashed #475569;
-            padding: 1.15rem; display: flex; justify-content: center; align-items: center;
-            background-color: var(--bg-body); background-size: cover; background-position: center;
-        }
-        .demo-form-card {
-            width: 100%; max-width: 350px; background-color: var(--bg-form); border: 1px solid var(--border-color);
-            border-radius: 0.85rem; padding: 1rem; background-size: cover; background-position: center;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-        }
-        .demo-form-title { font-size: 0.94rem; font-weight: 700; margin-bottom: 0.65rem; text-align: center; }
-        .demo-field { background: rgba(15, 23, 42, 0.78); border: 1px solid var(--border-color); color: var(--text-muted); padding: 0.55rem 0.7rem; border-radius: 0.45rem; font-size: 0.82rem; margin-bottom: 0.5rem; }
-        .demo-submit-btn { width: 100%; padding: 0.62rem; border: none; border-radius: 0.5rem; background: var(--accent-blue); color: #fff; font-weight: 700; font-size: 0.85rem; }
-
-        .status-toast { padding: 0.65rem 0.85rem; border-radius: 0.5rem; font-size: 0.85rem; background: rgba(22,163,74,0.18); border: 1px solid #22c55e; color: #86efac; }
-        .empty-msg { font-size: 0.88rem; color: var(--text-muted); }
-
-        .bg-thumb {
-            width: 100%; height: 90px; border-radius: 0.5rem; border: 1px dashed #475569;
-            background-color: rgba(2,6,23,0.6); background-size: cover; background-position: center;
-            display: flex; align-items: center; justify-content: center; font-size: 0.78rem; color: var(--text-muted);
-        }
-        .bg-thumb.has-img { border-style: solid; border-color: #22c55e; }
-        .thumb-clear-btn {
-            align-self: flex-start; padding: 0.3rem 0.6rem; font-size: 0.72rem; border-radius: 0.35rem;
-            border: 1px solid var(--border-color); background: rgba(220,38,38,0.18); color: #fca5a5; cursor: pointer;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Admin Panel</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0b1120; color: #f8fafc; padding: 20px; }
+    .wrap { max-width: 980px; margin: auto; }
+    .card { background: #182234; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    input, textarea { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; }
+    button { padding: 8px 12px; border: none; border-radius: 8px; background: #3b82f6; color: #fff; cursor: pointer; margin-right: 6px; }
+    button.danger { background: #dc2626; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid #334155; padding: 8px; text-align: left; }
+  </style>
 </head>
 <body>
-    <div class="admin-shell">
-        <header class="top-bar">
-            <div style="display:flex; align-items:center; gap:0.65rem;">
-                <h1>AI Training & Management</h1>
-                <span class="badge-admin">ADMIN PANEL</span>
-            </div>
-        </header>
-
-        <div id="admin-status" class="status-toast hidden"></div>
-
-        <nav class="nav-tabs">
-            <button class="nav-btn active" data-tab="sec-monitor" type="button">Control & Preview</button>
-            <button class="nav-btn" data-tab="sec-profile" type="button">Admin Profile</button>
-            <button class="nav-btn" data-tab="sec-training" type="button">AI & Intervene</button>
-            <button class="nav-btn" data-tab="sec-users" type="button">Users (Block/Revoke)</button>
-            <button class="nav-btn" data-tab="sec-theme" type="button">Backgrounds</button>
-        </nav>
-
-        <section id="sec-monitor" class="card">
-            <h2>User Work Control & Live Preview</h2>
-            <div class="row-2">
-                <div class="form-group">
-                    <label for="ctrl-allow-chat">AI Chat Permission</label>
-                    <select id="ctrl-allow-chat">
-                        <option value="allowed">Allowed</option>
-                        <option value="paused">Paused / Restricted</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="ctrl-allow-photo">Photo Editor Permission</label>
-                    <select id="ctrl-allow-photo">
-                        <option value="allowed">Allowed</option>
-                        <option value="paused">Paused / Restricted</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="ctrl-allow-video">Video Editor Permission</label>
-                    <select id="ctrl-allow-video">
-                        <option value="allowed">Allowed</option>
-                        <option value="paused">Paused / Restricted</option>
-                    </select>
-                </div>
-            </div>
-            <div class="btn-row">
-                <button type="button" id="btn-save-controls" class="btn-green">Save Module Controls</button>
-                <button type="button" id="btn-refresh-preview" class="btn-blue">Refresh User Work Preview</button>
-                <button type="button" id="btn-clear-logs" class="btn-danger">Clear Activity Logs</button>
-            </div>
-            <div class="preview-stage">
-                <div class="preview-header">
-                    <strong style="font-size:0.92rem; color:#4ade80;">Live Work Preview</strong>
-                    <span id="preview-active-label" class="item-meta">Select or inspect user activity below</span>
-                </div>
-                <div id="work-preview-box" class="preview-media-box">
-                    <p class="empty-msg">No user work selected yet. Click "Preview Work" on any activity item below.</p>
-                </div>
-            </div>
-            <h2>User Activity Log</h2>
-            <div id="activity-list" class="list-box">
-                <p class="empty-msg">No user activity recorded yet.</p>
-            </div>
-        </section>
-
-        <section id="sec-profile" class="card hidden">
-            <h2>Publish Admin Profile (Shows on User Portal Top)</h2>
-            <div class="profile-preview">
-                <img id="preview-avatar" class="avatar-lg" alt="Admin Avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><rect width='80' height='80' fill='%2316a34a'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='28' font-family='sans-serif'>AD</text></svg>" />
-                <div class="profile-info">
-                    <div id="preview-name" class="profile-name">Admin</div>
-                    <div id="preview-bio" class="profile-bio">ወደ አዱኛው የሶስተኛ ዓመት የ AI ማሰልጠኛ ማዕከል እንኳን በደህና መጡ</div>
-                </div>
-            </div>
-            <form id="profile-form">
-                <div class="form-group">
-                    <label for="admin-name-input">Admin Name / Title</label>
-                    <input type="text" id="admin-name-input" placeholder="e.g. Adugna AI Center Admin" required />
-                </div>
-                <div class="form-group">
-                    <label for="admin-photo-file">Upload Profile Photo (Image File)</label>
-                    <input type="file" id="admin-photo-file" accept="image/*" />
-                </div>
-                <div class="form-group">
-                    <label for="admin-photo-url">Or Profile Photo URL / Data</label>
-                    <input type="text" id="admin-photo-url" placeholder="https://... or leave blank after choosing file" />
-                </div>
-                <div class="form-group">
-                    <label for="admin-bio-input">Announcement / Profile Message</label>
-                    <textarea id="admin-bio-input" placeholder="Write welcome or training announcement for users..." required></textarea>
-                </div>
-                <button type="submit" class="btn-green">Publish Profile to Users</button>
-            </form>
-        </section>
-
-        <section id="sec-training" class="card hidden">
-            <h2>AI Training & Intervene Response</h2>
-            <form id="training-form">
-                <div class="form-group">
-                    <label for="train-prompt">User Question / Prompt</label>
-                    <textarea id="train-prompt" placeholder="Enter question users may ask..." required></textarea>
-                </div>
-                <div class="form-group">
-                    <label for="train-response">Standard AI Response</label>
-                    <textarea id="train-response" placeholder="Enter standard AI answer..." required></textarea>
-                </div>
-                <div class="form-group">
-                    <label for="train-intervene">Intervene / Priority Admin Reply</label>
-                    <textarea id="train-intervene" placeholder="Optional urgent or direct admin intervene response..."></textarea>
-                </div>
-                <div class="form-group">
-                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
-                        <input type="checkbox" id="train-intervene-active" style="width:auto;" checked />
-                        <span>Enable Intervene Response Now</span>
-                    </label>
-                </div>
-                <div class="row-2">
-                    <div class="form-group">
-                        <label for="train-image">Optional AI Image URL</label>
-                        <input type="text" id="train-image" placeholder="Optional image link" />
-                    </div>
-                    <div class="form-group">
-                        <label for="train-video">Optional AI Video URL</label>
-                        <input type="text" id="train-video" placeholder="Optional video link (.mp4)" />
-                    </div>
-                </div>
-                <button type="submit" class="btn-blue">Save Training & Intervene Rule</button>
-            </form>
-            <h2 style="margin-top:0.5rem;">Saved Training & Intervene Rules</h2>
-            <div id="training-list" class="list-box">
-                <p class="empty-msg">Loading training data...</p>
-            </div>
-        </section>
-
-        <section id="sec-users" class="card hidden">
-            <h2>User Access Control (Block, Unblock & Revoke)</h2>
-            <div class="row-2">
-                <div class="form-group">
-                    <label for="manual-user-email">Target User Email (for direct Block/Revoke)</label>
-                    <input type="text" id="manual-user-email" placeholder="user@gmail.com" />
-                </div>
-                <div class="form-group" style="justify-content:flex-end;">
-                    <label>&nbsp;</label>
-                    <div class="btn-row">
-                        <button type="button" id="btn-manual-block" class="btn-amber">Block</button>
-                        <button type="button" id="btn-manual-revoke" class="btn-danger">Revoke</button>
-                    </div>
-                </div>
-            </div>
-            <div id="users-list" class="list-box">
-                <p class="empty-msg">Loading users...</p>
-            </div>
-        </section>
-
-        <section id="sec-theme" class="card hidden">
-            <h2>Body, Form & Frame Background Selector</h2>
-            <div class="row-2">
-                <div class="sub-box">
-                    <h3>Body Background</h3>
-                    <div class="bg-thumb" id="body-bg-thumb">No image selected</div>
-                    <div class="form-group">
-                        <label for="body-bg-color">Body Background Color</label>
-                        <input type="color" id="body-bg-color" value="#0b1120" />
-                    </div>
-                    <div class="form-group">
-                        <label for="body-bg-preset">Body Preset Theme</label>
-                        <select id="body-bg-preset">
-                            <option value="#0b1120">Deep Navy (#0b1120)</option>
-                            <option value="#0f172a">Midnight Slate (#0f172a)</option>
-                            <option value="#090d16">Deep Carbon (#090d16)</option>
-                            <option value="#0b1f1a">Emerald Night (#0b1f1a)</option>
-                            <option value="#1c1124">Royal Plum (#1c1124)</option>
-                            <option value="#f1f5f9">Light Daylight (#f1f5f9)</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="body-bg-file">Upload Body Background Image</label>
-                        <input type="file" id="body-bg-file" accept="image/*" />
-                    </div>
-                    <div class="form-group">
-                        <label for="body-bg-url">Or Body Background Image URL</label>
-                        <input type="text" id="body-bg-url" placeholder="https://example.com/body-bg.jpg" />
-                    </div>
-                    <button type="button" class="thumb-clear-btn" id="clear-body-bg">Clear Body Image</button>
-                </div>
-
-                <div class="sub-box">
-                    <h3>Form / Card Background</h3>
-                    <div class="bg-thumb" id="form-bg-thumb">No image selected</div>
-                    <div class="form-group">
-                        <label for="form-bg-color">Form Background Color</label>
-                        <input type="color" id="form-bg-color" value="#182234" />
-                    </div>
-                    <div class="form-group">
-                        <label for="form-bg-preset">Form Preset Surface</label>
-                        <select id="form-bg-preset">
-                            <option value="#182234">Dark Slate Form (#182234)</option>
-                            <option value="#1e293b">Slate Panel (#1e293b)</option>
-                            <option value="#111827">Charcoal Card (#111827)</option>
-                            <option value="#132a24">Forest Card (#132a24)</option>
-                            <option value="#281833">Violet Card (#281833)</option>
-                            <option value="#ffffff">Pure White (#ffffff)</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="form-bg-file">Upload Form Background Image</label>
-                        <input type="file" id="form-bg-file" accept="image/*" />
-                    </div>
-                    <div class="form-group">
-                        <label for="form-bg-url">Or Form Background Image URL</label>
-                        <input type="text" id="form-bg-url" placeholder="https://example.com/form-bg.jpg" />
-                    </div>
-                    <button type="button" class="thumb-clear-btn" id="clear-form-bg">Clear Form Image</button>
-                </div>
-
-                <div class="sub-box">
-                    <h3>Photo & Video Frame Background</h3>
-                    <div class="bg-thumb" id="frame-bg-thumb">No image selected</div>
-                    <div class="form-group">
-                        <label for="frame-bg-color">Frame Background Color</label>
-                        <input type="color" id="frame-bg-color" value="#020617" />
-                    </div>
-                    <div class="form-group">
-                        <label for="frame-bg-preset">Frame Preset Background</label>
-                        <select id="frame-bg-preset">
-                            <option value="#020617">Deep Void (#020617)</option>
-                            <option value="#0f172a">Dark Navy (#0f172a)</option>
-                            <option value="#172554">Royal Blue Frame (#172554)</option>
-                            <option value="#14532d">Emerald Frame (#14532d)</option>
-                            <option value="#ffffff">White Studio Frame (#ffffff)</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="frame-bg-file">Upload Frame Background Image</label>
-                        <input type="file" id="frame-bg-file" accept="image/*" />
-                    </div>
-                    <div class="form-group">
-                        <label for="frame-bg-url">Or Frame Background Image URL</label>
-                        <input type="text" id="frame-bg-url" placeholder="https://example.com/frame-bg.jpg" />
-                    </div>
-                    <button type="button" class="thumb-clear-btn" id="clear-frame-bg">Clear Frame Image</button>
-                </div>
-            </div>
-
-            <div class="btn-row">
-                <button type="button" id="btn-save-theme" class="btn-green">Apply & Save All Backgrounds</button>
-                <button type="button" id="btn-reset-theme" class="btn-neutral">Reset Default</button>
-            </div>
-
-            <div class="row-2">
-                <div id="theme-live-stage" class="theme-live-stage">
-                    <div id="live-preview-form" class="demo-form-card">
-                        <div class="demo-form-title">Body + Form Live Preview</div>
-                        <div class="demo-field">First Name — Enter first name</div>
-                        <div class="demo-field">Email — example@gmail.com</div>
-                        <div class="demo-submit-btn">Login & Send Code</div>
-                    </div>
-                </div>
-                <div id="frame-bg-preview" class="frame-bg-demo">
-                    <strong style="font-size:0.9rem;">Frame Background Preview</strong>
-                    <span class="item-meta">Photo & Video frames use this background</span>
-                </div>
-            </div>
-        </section>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h2>Admin Panel</h2>
+      <a href="/" style="color:#93c5fd;">User Portal</a>
     </div>
 
-    <script>
-        const API_BASE = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-            ? ''
-            : 'https://ai-portal-a1b2.onrender.com';
-        const api = (p) => API_BASE + p;
+    <div class="card">
+      <h3>Add Training Data</h3>
+      <input id="tPrompt" placeholder="Prompt (ጥያቄ)" />
+      <textarea id="tResponse" rows="2" placeholder="Response (መልስ)"></textarea>
+      <input id="tImage" placeholder="Image URL (Cloudinary / HTTPS link)" />
+      <button onclick="addTraining()">Save</button>
+    </div>
 
-        const statusBox = document.getElementById('admin-status');
-        function showStatus(msg) {
-            statusBox.textContent = msg;
-            statusBox.classList.remove('hidden');
-            setTimeout(() => statusBox.classList.add('hidden'), 3500);
-        }
-        function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        }
+    <div class="card">
+      <h3>Training Entries</h3>
+      <div id="trainingList"></div>
+    </div>
 
-        document.querySelectorAll('.nav-btn').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
-                document.querySelectorAll('section.card').forEach((s) => s.classList.add('hidden'));
-                btn.classList.add('active');
-                document.getElementById(btn.dataset.tab).classList.remove('hidden');
-                if (btn.dataset.tab === 'sec-monitor') loadMonitorAndPreview();
-                if (btn.dataset.tab === 'sec-users') loadUsers();
-                if (btn.dataset.tab === 'sec-training') loadTraining();
-            });
-        });
+    <div class="card">
+      <h3>Users</h3>
+      <table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody id="usersBody"></tbody></table>
+    </div>
 
-        const ctrlChat = document.getElementById('ctrl-allow-chat');
-        const ctrlPhoto = document.getElementById('ctrl-allow-photo');
-        const ctrlVideo = document.getElementById('ctrl-allow-video');
-        const activityList = document.getElementById('activity-list');
-        const workPreviewBox = document.getElementById('work-preview-box');
-        const previewActiveLabel = document.getElementById('preview-active-label');
+    <div class="card">
+      <h3>Recent Activities</h3>
+      <div id="actList"></div>
+    </div>
+  </div>
 
-        async function loadControls() {
-            try {
-                const res = await fetch(api('/api/module-controls'));
-                if (!res.ok) throw new Error();
-                const c = await res.json();
-                if (c.chat) ctrlChat.value = c.chat;
-                if (c.photo) ctrlPhoto.value = c.photo;
-                if (c.video) ctrlVideo.value = c.video;
-                localStorage.setItem('shared_module_controls', JSON.stringify(c));
-                return;
-            } catch {}
-            const saved = localStorage.getItem('shared_module_controls');
-            if (saved) {
-                const c = JSON.parse(saved);
-                if (c.chat) ctrlChat.value = c.chat;
-                if (c.photo) ctrlPhoto.value = c.photo;
-                if (c.video) ctrlVideo.value = c.video;
-            }
-        }
+  <script>
+    const API_BASE = window.location.origin;
+    const api = (p) => API_BASE + p;
 
-        document.getElementById('btn-save-controls').addEventListener('click', async () => {
-            const payload = { chat: ctrlChat.value, photo: ctrlPhoto.value, video: ctrlVideo.value };
-            localStorage.setItem('shared_module_controls', JSON.stringify(payload));
-            try {
-                await fetch(api('/api/module-controls'), {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-                });
-            } catch {}
-            showStatus('User module controls updated!');
-        });
+    async function loadAll() {
+      const [tr, ur, ar] = await Promise.all([
+        fetch(api('/api/training')).then(r => r.json()),
+        fetch(api('/api/users')).then(r => r.json()),
+        fetch(api('/api/user-activities')).then(r => r.json())
+      ]);
 
-        function renderWorkPreview(act) {
-            previewActiveLabel.textContent = `${act.user || 'User'} — ${act.module || 'Work'} (${act.time || ''})`;
-            if (act.previewImage) {
-                workPreviewBox.innerHTML = `<img src="${act.previewImage}" alt="User Work Preview" />`;
-                return;
-            }
-            if (act.previewVideo) {
-                workPreviewBox.innerHTML = `<video src="${act.previewVideo}" controls autoplay muted></video>`;
-                return;
-            }
-            workPreviewBox.innerHTML = `<div style="display:flex;flex-direction:column;gap:0.45rem;text-align:left;width:100%;">
-                <div class="item-q">Module: ${escapeHtml(act.module || 'Activity')}</div>
-                <div class="item-a">${escapeHtml(act.detail || 'No text detail')}</div></div>`;
-        }
+      document.getElementById('trainingList').innerHTML = tr.map(t => `
+        <div style="border-bottom:1px solid #334155;padding:8px 0;">
+          <b>Q:</b> ${t.prompt || ''} <br/>
+          <b>A:</b> ${t.response || ''} <br/>
+          <button onclick="toggleInt(${t.id})">Intervene: ${t.interveneActive ? 'ON' : 'OFF'}</button>
+          <button class="danger" onclick="delTrain(${t.id})">Delete</button>
+        </div>
+      `).join('') || 'No data';
 
-        async function loadMonitorAndPreview() {
-            await loadControls();
-            let logs = [];
-            try {
-                const res = await fetch(api('/api/user-activities'));
-                if (!res.ok) throw new Error();
-                const serverLogs = await res.json();
-                if (Array.isArray(serverLogs)) logs = serverLogs;
-            } catch {
-                logs = JSON.parse(localStorage.getItem('shared_user_activities') || '[]');
-            }
-            if (!logs.length) {
-                activityList.innerHTML = '<p class="empty-msg">No user work recorded yet.</p>';
-                return;
-            }
-            activityList.innerHTML = '';
-            logs.slice().reverse().forEach((act) => {
-                const div = document.createElement('div');
-                div.className = 'item-card';
-                div.innerHTML = `<div class="item-top">
-                    <div class="item-q">${escapeHtml(act.user || 'User')} • ${escapeHtml(act.module || 'Action')}</div>
-                    <span class="item-meta">${escapeHtml(act.time || '')}</span></div>
-                    <div class="item-a">${escapeHtml(act.detail || '')}</div>
-                    <div class="item-actions"><button type="button" class="btn-blue btn-preview-item" style="padding:0.35rem 0.72rem;font-size:0.78rem;">Preview Work</button></div>`;
-                div.querySelector('.btn-preview-item').addEventListener('click', () => renderWorkPreview(act));
-                activityList.appendChild(div);
-            });
-        }
+      document.getElementById('usersBody').innerHTML = ur.map(u => `
+        <tr>
+          <td>${u.firstName || ''} ${u.lastName || ''}</td>
+          <td>${u.email}</td>
+          <td>${u.status}</td>
+          <td><button onclick="setAccess('${u.email}','${u.status === 'blocked' ? 'active' : 'blocked'}')">${u.status === 'blocked' ? 'Unblock' : 'Block'}</button></td>
+        </tr>
+      `).join('');
 
-        document.getElementById('btn-refresh-preview').addEventListener('click', () => { loadMonitorAndPreview(); showStatus('Refreshed user work preview.'); });
-        document.getElementById('btn-clear-logs').addEventListener('click', async () => {
-            localStorage.removeItem('shared_user_activities');
-            try { await fetch(api('/api/user-activities'), { method: 'DELETE' }); } catch {}
-            workPreviewBox.innerHTML = '<p class="empty-msg">Cleared.</p>';
-            loadMonitorAndPreview();
-            showStatus('Activity logs cleared.');
-        });
+      document.getElementById('actList').innerHTML = ar.slice(0, 30).map(a => `
+        <div style="font-size:13px;padding:4px 0;border-bottom:1px solid #1e293b;">[${a.time || ''}] <b>${a.user || ''}</b>: ${a.detail || ''}</div>
+      `).join('') || 'No activity';
+    }
 
-        const bodyColorEl = document.getElementById('body-bg-color');
-        const bodyPresetEl = document.getElementById('body-bg-preset');
-        const bodyFileEl = document.getElementById('body-bg-file');
-        const bodyUrlEl = document.getElementById('body-bg-url');
-        const bodyThumbEl = document.getElementById('body-bg-thumb');
+    async function addTraining() {
+      await fetch(api('/api/training'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: document.getElementById('tPrompt').value.trim(),
+          response: document.getElementById('tResponse').value.trim(),
+          imageUrl: document.getElementById('tImage').value.trim()
+        })
+      });
+      document.getElementById('tPrompt').value = '';
+      document.getElementById('tResponse').value = '';
+      document.getElementById('tImage').value = '';
+      loadAll();
+    }
 
-        const formColorEl = document.getElementById('form-bg-color');
-        const formPresetEl = document.getElementById('form-bg-preset');
-        const formFileEl = document.getElementById('form-bg-file');
-        const formUrlEl = document.getElementById('form-bg-url');
-        const formThumbEl = document.getElementById('form-bg-thumb');
+    async function toggleInt(id) { await fetch(api(`/api/training/${id}/intervene`), { method: 'PATCH' }); loadAll(); }
+    async function delTrain(id) { await fetch(api(`/api/training/${id}`), { method: 'DELETE' }); loadAll(); }
+    async function setAccess(email, status) {
+      await fetch(api('/api/users/access'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, status })
+      });
+      loadAll();
+    }
 
-        const frameColorEl = document.getElementById('frame-bg-color');
-        const framePresetEl = document.getElementById('frame-bg-preset');
-        const frameFileEl = document.getElementById('frame-bg-file');
-        const frameUrlEl = document.getElementById('frame-bg-url');
-        const frameThumbEl = document.getElementById('frame-bg-thumb');
-
-        const themeLiveStage = document.getElementById('theme-live-stage');
-        const previewFormCard = document.getElementById('live-preview-form');
-        const frameBgPreview = document.getElementById('frame-bg-preview');
-
-        let bodyImageData = '', formImageData = '', frameImageData = '';
-
-        function isLightColor(hex) {
-            const clean = (hex || '').replace('#', '');
-            if (clean.length !== 6) return false;
-            const r = parseInt(clean.slice(0, 2), 16), g = parseInt(clean.slice(2, 4), 16), b = parseInt(clean.slice(4, 6), 16);
-            return (r * 0.299 + g * 0.587 + b * 0.114) > 165;
-        }
-        function setElementBackground(el, color, imageSrc) {
-            if (!el) return;
-            el.style.backgroundColor = color;
-            if (imageSrc) {
-                el.style.backgroundImage = `url("${imageSrc.replace(/"/g, '')}")`;
-                el.style.backgroundSize = 'cover'; el.style.backgroundPosition = 'center';
-            } else el.style.backgroundImage = 'none';
-        }
-        function updateBgThumb(thumbEl, imageSrc) {
-            if (!thumbEl) return;
-            if (imageSrc) {
-                thumbEl.style.backgroundImage = `url("${imageSrc.replace(/"/g, '')}")`;
-                thumbEl.textContent = ''; thumbEl.classList.add('has-img');
-            } else {
-                thumbEl.style.backgroundImage = 'none';
-                thumbEl.textContent = 'No image selected'; thumbEl.classList.remove('has-img');
-            }
-        }
-        function getCurrentThemeSettings() {
-            return {
-                bodyColor: bodyColorEl.value, bodyImage: bodyImageData || bodyUrlEl.value.trim(),
-                formColor: formColorEl.value, formImage: formImageData || formUrlEl.value.trim(),
-                frameColor: frameColorEl.value, frameImage: frameImageData || frameUrlEl.value.trim()
-            };
-        }
-        function applyAllBackgrounds(settings) {
-            const bodyColor = settings.bodyColor || '#0b1120', bodyImage = settings.bodyImage || '';
-            const formColor = settings.formColor || '#182234', formImage = settings.formImage || '';
-            const frameColor = settings.frameColor || '#020617', frameImage = settings.frameImage || settings.frameBgImage || '';
-
-            bodyColorEl.value = bodyColor; formColorEl.value = formColor; frameColorEl.value = frameColor;
-            if (bodyImage && !bodyImage.startsWith('data:image')) bodyUrlEl.value = bodyImage;
-            if (formImage && !formImage.startsWith('data:image')) formUrlEl.value = formImage;
-            if (frameImage && !frameImage.startsWith('data:image')) frameUrlEl.value = frameImage;
-
-            updateBgThumb(bodyThumbEl, bodyImage); updateBgThumb(formThumbEl, formImage); updateBgThumb(frameThumbEl, frameImage);
-            document.documentElement.style.setProperty('--bg-body', bodyColor);
-            document.documentElement.style.setProperty('--bg-form', formColor);
-            document.documentElement.style.setProperty('--bg-frame', frameColor);
-
-            setElementBackground(document.body, bodyColor, bodyImage);
-            setElementBackground(themeLiveStage, bodyColor, bodyImage);
-            const lightForm = isLightColor(formColor);
-            document.querySelectorAll('.card, .top-bar, .nav-tabs').forEach((el) => {
-                setElementBackground(el, formColor, formImage);
-                el.style.color = lightForm ? '#0f172a' : '#f8fafc';
-            });
-            setElementBackground(previewFormCard, formColor, formImage);
-            const lightFrame = isLightColor(frameColor);
-            [frameBgPreview, workPreviewBox].forEach((box) => {
-                if (!box) return;
-                setElementBackground(box, frameColor, frameImage);
-                box.style.color = lightFrame ? '#0f172a' : '#f8fafc';
-            });
-        }
-
-        function bindFile(input, setter) {
-            input.addEventListener('change', (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => { setter(reader.result); applyAllBackgrounds(getCurrentThemeSettings()); };
-                reader.readAsDataURL(file);
-            });
-        }
-        bindFile(bodyFileEl, (v) => { bodyImageData = v; bodyUrlEl.value = ''; });
-        bindFile(formFileEl, (v) => { formImageData = v; formUrlEl.value = ''; });
-        bindFile(frameFileEl, (v) => { frameImageData = v; frameUrlEl.value = ''; });
-
-        bodyUrlEl.addEventListener('input', () => { bodyImageData = ''; applyAllBackgrounds(getCurrentThemeSettings()); });
-        formUrlEl.addEventListener('input', () => { formImageData = ''; applyAllBackgrounds(getCurrentThemeSettings()); });
-        frameUrlEl.addEventListener('input', () => { frameImageData = ''; applyAllBackgrounds(getCurrentThemeSettings()); });
-        [bodyColorEl, formColorEl, frameColorEl].forEach((el) => el.addEventListener('input', () => applyAllBackgrounds(getCurrentThemeSettings())));
-        bodyPresetEl.addEventListener('change', () => { bodyColorEl.value = bodyPresetEl.value; applyAllBackgrounds(getCurrentThemeSettings()); });
-        formPresetEl.addEventListener('change', () => { formColorEl.value = formPresetEl.value; applyAllBackgrounds(getCurrentThemeSettings()); });
-        framePresetEl.addEventListener('change', () => { frameColorEl.value = framePresetEl.value; applyAllBackgrounds(getCurrentThemeSettings()); });
-
-        document.getElementById('clear-body-bg').addEventListener('click', () => { bodyImageData = ''; bodyUrlEl.value = ''; bodyFileEl.value = ''; applyAllBackgrounds(getCurrentThemeSettings()); showStatus('Body image cleared.'); });
-        document.getElementById('clear-form-bg').addEventListener('click', () => { formImageData = ''; formUrlEl.value = ''; formFileEl.value = ''; applyAllBackgrounds(getCurrentThemeSettings()); showStatus('Form image cleared.'); });
-        document.getElementById('clear-frame-bg').addEventListener('click', () => { frameImageData = ''; frameUrlEl.value = ''; frameFileEl.value = ''; applyAllBackgrounds(getCurrentThemeSettings()); showStatus('Frame image cleared.'); });
-
-        document.getElementById('btn-save-theme').addEventListener('click', async () => {
-            const settings = getCurrentThemeSettings();
-            applyAllBackgrounds(settings);
-            localStorage.setItem('shared_bg_settings', JSON.stringify(settings));
-            try {
-                await fetch(api('/api/backgrounds'), {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings)
-                });
-            } catch {}
-            showStatus('Body, Form, and Frame backgrounds saved & applied!');
-        });
-
-        document.getElementById('btn-reset-theme').addEventListener('click', () => {
-            bodyImageData = formImageData = frameImageData = '';
-            bodyUrlEl.value = formUrlEl.value = frameUrlEl.value = '';
-            bodyFileEl.value = formFileEl.value = frameFileEl.value = '';
-            localStorage.removeItem('shared_bg_settings');
-            applyAllBackgrounds({ bodyColor: '#0b1120', formColor: '#182234', frameColor: '#020617' });
-            showStatus('Reset to default backgrounds.');
-        });
-
-        async function initTheme() {
-            try {
-                const res = await fetch(api('/api/backgrounds'));
-                if (!res.ok) throw new Error();
-                const data = await res.json();
-                bodyImageData = data.bodyImage || ''; formImageData = data.formImage || ''; frameImageData = data.frameImage || data.frameBgImage || '';
-                applyAllBackgrounds(data);
-                localStorage.setItem('shared_bg_settings', JSON.stringify(data));
-                return;
-            } catch {}
-            const cachedBg = localStorage.getItem('shared_bg_settings');
-            if (cachedBg) {
-                const data = JSON.parse(cachedBg);
-                bodyImageData = data.bodyImage || ''; formImageData = data.formImage || ''; frameImageData = data.frameImage || data.frameBgImage || '';
-                applyAllBackgrounds(data);
-            }
-        }
-
-        const profileForm = document.getElementById('profile-form');
-        const adminNameInput = document.getElementById('admin-name-input');
-        const adminPhotoFile = document.getElementById('admin-photo-file');
-        const adminPhotoUrl = document.getElementById('admin-photo-url');
-        const adminBioInput = document.getElementById('admin-bio-input');
-        const previewAvatar = document.getElementById('preview-avatar');
-        const previewName = document.getElementById('preview-name');
-        const previewBio = document.getElementById('preview-bio');
-        let uploadedPhotoData = '';
-
-        adminPhotoFile.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => { uploadedPhotoData = reader.result; adminPhotoUrl.value = uploadedPhotoData; previewAvatar.src = uploadedPhotoData; };
-            reader.readAsDataURL(file);
-        });
-        adminPhotoUrl.addEventListener('input', () => {
-            if (adminPhotoUrl.value.trim()) { uploadedPhotoData = adminPhotoUrl.value.trim(); previewAvatar.src = uploadedPhotoData; }
-        });
-        function applyProfileToUI(data) {
-            if (data.name) { adminNameInput.value = data.name; previewName.textContent = data.name; }
-            if (data.bio) { adminBioInput.value = data.bio; previewBio.textContent = data.bio; }
-            if (data.photoUrl) { uploadedPhotoData = data.photoUrl; adminPhotoUrl.value = data.photoUrl; previewAvatar.src = data.photoUrl; }
-        }
-        async function initProfile() {
-            try {
-                const res = await fetch(api('/api/admin-profile'));
-                if (!res.ok) throw new Error();
-                const data = await res.json();
-                applyProfileToUI(data);
-                localStorage.setItem('shared_admin_profile', JSON.stringify(data));
-            } catch {
-                const cached = localStorage.getItem('shared_admin_profile');
-                if (cached) applyProfileToUI(JSON.parse(cached));
-            }
-        }
-        profileForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const payload = {
-                name: adminNameInput.value.trim(), bio: adminBioInput.value.trim(),
-                photoUrl: uploadedPhotoData || adminPhotoUrl.value.trim() || previewAvatar.src
-            };
-            applyProfileToUI(payload);
-            localStorage.setItem('shared_admin_profile', JSON.stringify(payload));
-            try {
-                const res = await fetch(api('/api/admin-profile'), {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-                });
-                if (!res.ok) throw new Error();
-                showStatus('Admin profile published to server & users!');
-            } catch { showStatus('Admin profile saved locally.'); }
-        });
-
-        const trainingForm = document.getElementById('training-form');
-        const trainingList = document.getElementById('training-list');
-        let localDataset = JSON.parse(localStorage.getItem('shared_training_data') || '[]');
-
-        async function loadTraining() {
-            try {
-                const res = await fetch(api('/api/training'));
-                if (!res.ok) throw new Error();
-                const items = await res.json();
-                if (Array.isArray(items)) { localDataset = items; localStorage.setItem('shared_training_data', JSON.stringify(localDataset)); }
-                renderTraining(localDataset);
-            } catch { renderTraining(localDataset); }
-        }
-        function renderTraining(items) {
-            if (!items.length) { trainingList.innerHTML = '<p class="empty-msg">No training or intervene rules saved yet.</p>'; return; }
-            trainingList.innerHTML = '';
-            items.forEach((item, idx) => {
-                const id = item.id ?? idx;
-                const div = document.createElement('div');
-                div.className = 'item-card';
-                const badge = item.interveneActive && item.interveneResponse
-                    ? '<span class="status-pill st-blocked">Intervene Active</span>'
-                    : '<span class="status-pill st-active">Standard</span>';
-                div.innerHTML = `<div class="item-top"><div class="item-q">Q: ${escapeHtml(item.prompt)}</div>${badge}</div>
-                    <div class="item-a">Standard A: ${escapeHtml(item.response)}</div>
-                    ${item.interveneResponse ? `<div class="item-override">Intervene Reply: ${escapeHtml(item.interveneResponse)}</div>` : ''}
-                    <div class="item-actions">
-                        <button type="button" class="btn-amber btn-toggle-intervene">${item.interveneActive ? 'Pause Intervene' : 'Enable Intervene'}</button>
-                        <button type="button" class="btn-danger btn-del-train">Delete</button>
-                    </div>`;
-                div.querySelector('.btn-toggle-intervene').addEventListener('click', () => toggleIntervene(id));
-                div.querySelector('.btn-del-train').addEventListener('click', () => deleteTraining(id));
-                trainingList.appendChild(div);
-            });
-        }
-        trainingForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const entry = {
-                id: Date.now(), prompt: document.getElementById('train-prompt').value.trim(),
-                response: document.getElementById('train-response').value.trim(),
-                interveneResponse: document.getElementById('train-intervene').value.trim(),
-                interveneActive: document.getElementById('train-intervene-active').checked,
-                imageUrl: document.getElementById('train-image').value.trim(),
-                videoUrl: document.getElementById('train-video').value.trim()
-            };
-            localDataset.push(entry);
-            localStorage.setItem('shared_training_data', JSON.stringify(localDataset));
-            try { await fetch(api('/api/training'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) }); } catch {}
-            trainingForm.reset();
-            document.getElementById('train-intervene-active').checked = true;
-            showStatus('Training & intervene response saved!');
-            loadTraining();
-        });
-        async function toggleIntervene(id) {
-            localDataset = localDataset.map((item, i) => String(item.id ?? i) === String(id) ? { ...item, interveneActive: !item.interveneActive } : item);
-            localStorage.setItem('shared_training_data', JSON.stringify(localDataset));
-            try { await fetch(api(`/api/training/${encodeURIComponent(id)}/intervene`), { method: 'PATCH' }); } catch {}
-            showStatus('Intervene state updated.');
-            loadTraining();
-        }
-        async function deleteTraining(id) {
-            localDataset = localDataset.filter((x, i) => String(x.id ?? i) !== String(id));
-            localStorage.setItem('shared_training_data', JSON.stringify(localDataset));
-            try { await fetch(api(`/api/training/${encodeURIComponent(id)}`), { method: 'DELETE' }); } catch {}
-            showStatus('Rule removed.');
-            loadTraining();
-        }
-
-        const usersList = document.getElementById('users-list');
-        const getAccessMap = () => JSON.parse(localStorage.getItem('shared_user_access') || '{}');
-        const saveAccessMap = (map) => localStorage.setItem('shared_user_access', JSON.stringify(map));
-
-        async function setUserAccess(email, status) {
-            const cleanEmail = String(email || '').trim().toLowerCase();
-            if (!cleanEmail) return showStatus('Enter a valid user email.');
-            const map = getAccessMap(); map[cleanEmail] = status; saveAccessMap(map);
-            try {
-                await fetch(api('/api/users/access'), {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: cleanEmail, status })
-                });
-            } catch {}
-            showStatus(`User ${cleanEmail} status set to: ${status.toUpperCase()}`);
-            loadUsers();
-        }
-        document.getElementById('btn-manual-block').addEventListener('click', () => setUserAccess(document.getElementById('manual-user-email').value, 'blocked'));
-        document.getElementById('btn-manual-revoke').addEventListener('click', () => setUserAccess(document.getElementById('manual-user-email').value, 'revoked'));
-
-        async function loadUsers() {
-            const accessMap = getAccessMap();
-            let users = [];
-            try {
-                const res = await fetch(api('/api/users'));
-                if (!res.ok) throw new Error();
-                const serverUsers = await res.json();
-                if (Array.isArray(serverUsers)) users = serverUsers;
-            } catch {
-                for (let i = 0; i < localStorage.length; i++) {
-                    const key = localStorage.key(i);
-                    if (key && key.startsWith('user_')) {
-                        try { users.push(JSON.parse(localStorage.getItem(key))); } catch {}
-                    }
-                }
-            }
-            Object.keys(accessMap).forEach((email) => {
-                if (!users.some((u) => String(u.email || '').toLowerCase() === email)) {
-                    users.push({ email, firstName: 'User', lastName: '', phone: '-' });
-                }
-            });
-            renderUsers(users, accessMap);
-        }
-        function renderUsers(users, accessMap) {
-            if (!users.length) { usersList.innerHTML = '<p class="empty-msg">No users found yet.</p>'; return; }
-            usersList.innerHTML = '';
-            users.forEach((u) => {
-                const emailKey = String(u.email || '').toLowerCase();
-                const status = u.status || accessMap[emailKey] || 'active';
-                const pillClass = status === 'blocked' ? 'st-blocked' : status === 'revoked' ? 'st-revoked' : 'st-active';
-                const div = document.createElement('div');
-                div.className = 'item-card';
-                div.innerHTML = `<div class="item-top"><div class="item-q">${escapeHtml(u.firstName || '')} ${escapeHtml(u.lastName || '')}</div>
-                    <span class="status-pill ${pillClass}">${escapeHtml(status.toUpperCase())}</span></div>
-                    <div class="item-meta">Email: ${escapeHtml(u.email || '-')} | Phone: ${escapeHtml(u.phone || '-')}</div>
-                    <div class="item-actions">
-                        ${status !== 'active' ? `<button type="button" class="btn-green btn-act-active" style="padding:0.38rem 0.72rem;font-size:0.78rem;">Unblock / Restore</button>` : ''}
-                        <button type="button" class="btn-amber btn-act-block">Block</button>
-                        <button type="button" class="btn-danger btn-act-revoke">Revoke</button>
-                    </div>`;
-                const actBtn = div.querySelector('.btn-act-active');
-                if (actBtn) actBtn.addEventListener('click', () => setUserAccess(u.email, 'active'));
-                div.querySelector('.btn-act-block').addEventListener('click', () => setUserAccess(u.email, 'blocked'));
-                div.querySelector('.btn-act-revoke').addEventListener('click', () => setUserAccess(u.email, 'revoked'));
-                usersList.appendChild(div);
-            });
-        }
-
-        initTheme(); initProfile(); loadMonitorAndPreview(); loadTraining(); loadUsers();
-    </script>
+    loadAll();
+  </script>
 </body>
 </html>
