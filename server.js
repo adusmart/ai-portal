@@ -8,7 +8,6 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 
-// ✅ CORS ማስተካከያ — GitHub Pages እና ሌሎች አድራሻዎች እንዲገቡ ፈቃድ ይሰጣል
 app.use(cors({
   origin: '*',
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -19,7 +18,6 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(express.static(__dirname));
 
-// ---------- POSTGRESQL ----------
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes('render.com')
@@ -40,14 +38,10 @@ async function initDb() {
         status TEXT DEFAULT 'active',
         created_at BIGINT
       );
-    `);
-    await pool.query(`
       CREATE TABLE IF NOT EXISTS user_access (
         email TEXT PRIMARY KEY,
         status TEXT DEFAULT 'active'
       );
-    `);
-    await pool.query(`
       CREATE TABLE IF NOT EXISTS training_data (
         id BIGINT PRIMARY KEY,
         prompt TEXT,
@@ -57,8 +51,6 @@ async function initDb() {
         image_url TEXT,
         video_url TEXT
       );
-    `);
-    await pool.query(`
       CREATE TABLE IF NOT EXISTS user_activities (
         id BIGINT PRIMARY KEY,
         "user" TEXT,
@@ -68,8 +60,6 @@ async function initDb() {
         preview_image TEXT,
         preview_video TEXT
       );
-    `);
-    await pool.query(`
       CREATE TABLE IF NOT EXISTS settings (
         key TEXT PRIMARY KEY,
         value JSONB NOT NULL
@@ -96,9 +86,8 @@ async function initDb() {
         [key, JSON.stringify(val)]
       );
     }
-    console.log('✅ Database ተዘጋጅቷል');
   } catch (err) {
-    console.error('❌ Database init error:', err.message);
+    console.error('Database init error:', err.message);
   }
 }
 
@@ -106,6 +95,7 @@ async function getSetting(key) {
   const r = await pool.query('SELECT value FROM settings WHERE key = $1', [key]);
   return r.rows[0] ? r.rows[0].value : null;
 }
+
 async function setSetting(key, value) {
   await pool.query(
     `INSERT INTO settings (key, value) VALUES ($1, $2)
@@ -114,9 +104,8 @@ async function setSetting(key, value) {
   );
 }
 
-// ---------- GMAIL ----------
-const GMAIL_USER = process.env.GMAIL_USER || 'your-email@gmail.com';
-const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'your-16-char-app-password';
+const GMAIL_USER = process.env.GMAIL_USER || '';
+const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || '';
 
 const transporter = nodemailer.createTransport({
   host: 'smtp.gmail.com',
@@ -125,18 +114,11 @@ const transporter = nodemailer.createTransport({
   auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD }
 });
 
-transporter.verify((error) => {
-  if (error) console.error('❌ Gmail SMTP:', error.message);
-  else console.log('✅ Gmail SMTP ዝግጁ ነው።');
-});
-
 let otpStore = {};
 
-// ---------- ROUTES ----------
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'user.html')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
 
-// ---------- OTP ----------
 app.post('/api/send-otp', async (req, res) => {
   const { email, name } = req.body || {};
   if (!email) return res.status(400).json({ error: 'Email ያስፈልጋል' });
@@ -149,17 +131,13 @@ app.post('/api/send-otp', async (req, res) => {
       from: `"AI Training Center" <${GMAIL_USER}>`,
       to: cleanEmail,
       subject: 'የማረጋገጫ ኮድ - AI Training Center',
-      html: `<div style="font-family: sans-serif; max-width: 480px; margin: auto; padding: 24px; background: #0b1120; color: #f8fafc; border-radius: 12px;">
-        <h2 style="color: #60a5fa;">AI Training & Management</h2>
-        <p>ሰላም ${name || 'ተጠቃሚ'}፣</p>
-        <p>የማረጋገጫ ኮድዎ፦</p>
-        <div style="font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #4ade80; background: #020617; padding: 18px; text-align: center; border-radius: 8px; border: 1px solid #334155;">${otp}</div>
-        <p style="margin-top: 18px; color: #94a3b8; font-size: 14px;">ኮዱ ለ10 ደቂቃ ይሰራል።</p>
+      html: `<div style="font-family:sans-serif;padding:20px;background:#0b1120;color:#f8fafc;border-radius:10px;">
+        <h3>ሰላም ${name || 'ተጠቃሚ'}</h3>
+        <div style="font-size:28px;font-weight:700;letter-spacing:6px;color:#4ade80;">${otp}</div>
       </div>`
     });
     res.json({ success: true });
   } catch (err) {
-    console.error('OTP error:', err.message);
     res.status(500).json({ error: 'ኢሜይል መላክ አልተሳካም: ' + err.message });
   }
 });
@@ -168,36 +146,27 @@ app.post('/api/verify-otp', (req, res) => {
   const { email, code } = req.body || {};
   const cleanEmail = String(email || '').trim().toLowerCase();
   const record = otpStore[cleanEmail];
-  if (!record) return res.status(400).json({ error: 'OTP አልተገኘም' });
-  if (Date.now() > record.expiresAt) {
-    delete otpStore[cleanEmail];
-    return res.status(400).json({ error: 'OTP ጊዜው አልፏል' });
-  }
-  if (record.code !== String(code).trim()) {
-    return res.status(400).json({ error: 'ኮድ የተሳሳተ ነው' });
+  if (!record || Date.now() > record.expiresAt || record.code !== String(code).trim()) {
+    return res.status(400).json({ error: 'ኮድ የተሳሳተ ነው ወይም ጊዜው አልፏል' });
   }
   delete otpStore[cleanEmail];
   res.json({ success: true });
 });
 
-// ---------- USERS ----------
 app.get('/api/users', async (req, res) => {
   try {
     const usersRes = await pool.query('SELECT * FROM users ORDER BY created_at DESC');
     const accessRes = await pool.query('SELECT * FROM user_access');
     const accessMap = {};
     accessRes.rows.forEach(r => { accessMap[r.email] = r.status; });
-
-    const result = usersRes.rows.map(u => ({
+    res.json(usersRes.rows.map(u => ({
       firstName: u.first_name,
       lastName: u.last_name,
       phone: u.phone,
       email: u.email,
       status: accessMap[u.email] || u.status || 'active'
-    }));
-    res.json(result);
-  } catch (err) {
-    console.error('users error:', err.message);
+    })));
+  } catch {
     res.status(500).json({ error: 'Database error' });
   }
 });
@@ -213,7 +182,7 @@ app.post('/api/users/access', async (req, res) => {
       [cleanEmail, status || 'active']
     );
     res.json({ success: true });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Database error' });
   }
 });
@@ -225,15 +194,13 @@ app.post('/api/signup', async (req, res) => {
   try {
     const exists = await pool.query('SELECT 1 FROM users WHERE email = $1', [cleanEmail]);
     if (exists.rows.length) return res.status(409).json({ error: 'ይህ email አስቀድሞ ተመዝግቧል' });
-
     await pool.query(
       `INSERT INTO users (first_name, last_name, phone, email, password, status, created_at)
        VALUES ($1, $2, $3, $4, $5, 'active', $6)`,
-      [firstName || '', lastName || '', phone || '', cleanEmail, password, Date.now()]
+      [firstName || '', lastName || '', phone || '', cleanEmail, String(password), Date.now()]
     );
     res.json({ success: true });
-  } catch (err) {
-    console.error('signup error:', err.message);
+  } catch {
     res.status(500).json({ error: 'Database error' });
   }
 });
@@ -244,61 +211,49 @@ app.post('/api/login', async (req, res) => {
   try {
     const r = await pool.query('SELECT * FROM users WHERE email = $1', [cleanEmail]);
     const user = r.rows[0];
-    if (!user || user.password !== password) {
+    if (!user || user.password !== String(password)) {
       return res.status(401).json({ error: 'የተሳሳተ email ወይም password' });
+    }
+    const accessRes = await pool.query('SELECT status FROM user_access WHERE email = $1', [cleanEmail]);
+    const status = accessRes.rows[0]?.status || user.status || 'active';
+    if (status === 'blocked' || status === 'suspended') {
+      return res.status(403).json({ error: 'አካውንትዎ ታግዷል' });
     }
     res.json({
       success: true,
-      user: { firstName: user.first_name, lastName: user.last_name, email: user.email }
+      user: { firstName: user.first_name, lastName: user.last_name, email: user.email, status }
     });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Database error' });
   }
 });
 
-// ---------- MODULE CONTROLS ----------
 app.get('/api/module-controls', async (req, res) => {
-  try {
-    res.json(await getSetting('module_controls'));
-  } catch {
-    res.json({ chat: 'allowed', photo: 'allowed', video: 'allowed' });
-  }
+  res.json((await getSetting('module_controls')) || { chat: 'allowed', photo: 'allowed', video: 'allowed' });
 });
+
 app.post('/api/module-controls', async (req, res) => {
-  try {
-    const current = (await getSetting('module_controls')) || {};
-    const updated = { ...current, ...(req.body || {}) };
-    await setSetting('module_controls', updated);
-    res.json({ success: true, ...updated });
-  } catch {
-    res.status(500).json({ error: 'Database error' });
-  }
+  const current = (await getSetting('module_controls')) || {};
+  const updated = { ...current, ...(req.body || {}) };
+  await setSetting('module_controls', updated);
+  res.json({ success: true, ...updated });
 });
 
-// ---------- ADMIN PROFILE ----------
 app.get('/api/admin-profile', async (req, res) => {
-  try {
-    res.json(await getSetting('admin_profile'));
-  } catch {
-    res.json({ name: 'Admin', bio: '', photoUrl: '' });
-  }
-});
-app.post('/api/admin-profile', async (req, res) => {
-  try {
-    const current = (await getSetting('admin_profile')) || {};
-    const updated = { ...current, ...(req.body || {}) };
-    await setSetting('admin_profile', updated);
-    res.json({ success: true, ...updated });
-  } catch {
-    res.status(500).json({ error: 'Database error' });
-  }
+  res.json((await getSetting('admin_profile')) || { name: 'Admin', bio: '', photoUrl: '' });
 });
 
-// ---------- TRAINING ----------
+app.post('/api/admin-profile', async (req, res) => {
+  const current = (await getSetting('admin_profile')) || {};
+  const updated = { ...current, ...(req.body || {}) };
+  await setSetting('admin_profile', updated);
+  res.json({ success: true, ...updated });
+});
+
 app.get('/api/training', async (req, res) => {
   try {
     const r = await pool.query('SELECT * FROM training_data ORDER BY id DESC');
-    const items = r.rows.map(t => ({
+    res.json(r.rows.map(t => ({
       id: Number(t.id),
       prompt: t.prompt,
       response: t.response,
@@ -306,8 +261,7 @@ app.get('/api/training', async (req, res) => {
       interveneActive: t.intervene_active,
       imageUrl: t.image_url,
       videoUrl: t.video_url
-    }));
-    res.json(items);
+    })));
   } catch {
     res.json([]);
   }
@@ -323,8 +277,7 @@ app.post('/api/training', async (req, res) => {
       [id, b.prompt || '', b.response || '', b.interveneResponse || '', !!b.interveneActive, b.imageUrl || '', b.videoUrl || '']
     );
     res.json({ success: true, entry: { id, ...b } });
-  } catch (err) {
-    console.error('training insert:', err.message);
+  } catch {
     res.status(500).json({ error: 'Database error' });
   }
 });
@@ -351,11 +304,10 @@ app.delete('/api/training/:id', async (req, res) => {
   }
 });
 
-// ---------- ACTIVITIES ----------
 app.get('/api/user-activities', async (req, res) => {
   try {
     const r = await pool.query('SELECT * FROM user_activities ORDER BY id DESC LIMIT 100');
-    const items = r.rows.map(a => ({
+    res.json(r.rows.map(a => ({
       id: Number(a.id),
       user: a.user,
       module: a.module,
@@ -363,8 +315,7 @@ app.get('/api/user-activities', async (req, res) => {
       time: a.time,
       previewImage: a.preview_image,
       previewVideo: a.preview_video
-    }));
-    res.json(items);
+    })));
   } catch {
     res.json([]);
   }
@@ -385,8 +336,7 @@ app.post('/api/user-activities', async (req, res) => {
       )`
     );
     res.json({ success: true });
-  } catch (err) {
-    console.error('activity insert:', err.message);
+  } catch {
     res.status(500).json({ error: 'Database error' });
   }
 });
@@ -400,30 +350,21 @@ app.delete('/api/user-activities', async (req, res) => {
   }
 });
 
-// ---------- BACKGROUNDS ----------
 app.get('/api/backgrounds', async (req, res) => {
-  try {
-    res.json(await getSetting('backgrounds'));
-  } catch {
-    res.json({
-      bodyColor: '#0b1120', bodyImage: '',
-      formColor: '#182234', formImage: '',
-      frameColor: '#020617', frameImage: ''
-    });
-  }
-});
-app.post('/api/backgrounds', async (req, res) => {
-  try {
-    const current = (await getSetting('backgrounds')) || {};
-    const updated = { ...current, ...(req.body || {}) };
-    await setSetting('backgrounds', updated);
-    res.json({ success: true, ...updated });
-  } catch {
-    res.status(500).json({ error: 'Database error' });
-  }
+  res.json((await getSetting('backgrounds')) || {
+    bodyColor: '#0b1120', bodyImage: '',
+    formColor: '#182234', formImage: '',
+    frameColor: '#020617', frameImage: ''
+  });
 });
 
-// ---------- CHAT ----------
+app.post('/api/backgrounds', async (req, res) => {
+  const current = (await getSetting('backgrounds')) || {};
+  const updated = { ...current, ...(req.body || {}) };
+  await setSetting('backgrounds', updated);
+  res.json({ success: true, ...updated });
+});
+
 app.post('/api/chat', async (req, res) => {
   const { message } = req.body || {};
   const q = String(message || '').toLowerCase();
@@ -457,12 +398,8 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// ---------- START ----------
 initDb().then(() => {
   app.listen(PORT, HOST, () => {
-    console.log('================================================');
-    console.log('✅ AI Portal Server ተጀምሯል!');
-    console.log(`   http://localhost:${PORT}`);
-    console.log('================================================');
+    console.log(`Server running on http://${HOST}:${PORT}`);
   });
 });
