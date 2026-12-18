@@ -2,7 +2,7 @@ const express = require('express');
 const nodemailer = require('nodemailer');
 const cors = require('cors');
 const path = require('path');
-const fs = require('fs');
+const { Pool } = require('pg');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -13,43 +13,102 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(express.static(__dirname));
 
-// ---------- FILE DATABASE ----------
-const DB_FILE = path.join(__dirname, 'data.json');
+// ---------- POSTGRESQL ----------
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes('render.com')
+    ? { rejectUnauthorized: false }
+    : false
+});
 
-function loadDB() {
+async function initDb() {
   try {
-    if (fs.existsSync(DB_FILE)) {
-      return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        first_name TEXT,
+        last_name TEXT,
+        phone TEXT,
+        email TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        status TEXT DEFAULT 'active',
+        created_at BIGINT
+      );
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS user_access (
+        email TEXT PRIMARY KEY,
+        status TEXT DEFAULT 'active'
+      );
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS training_data (
+        id BIGINT PRIMARY KEY,
+        prompt TEXT,
+        response TEXT,
+        intervene_response TEXT,
+        intervene_active BOOLEAN DEFAULT false,
+        image_url TEXT,
+        video_url TEXT
+      );
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS user_activities (
+        id BIGINT PRIMARY KEY,
+        "user" TEXT,
+        module TEXT,
+        detail TEXT,
+        time TEXT,
+        preview_image TEXT,
+        preview_video TEXT
+      );
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value JSONB NOT NULL
+      );
+    `);
+
+    const defaults = {
+      module_controls: { chat: 'allowed', photo: 'allowed', video: 'allowed' },
+      admin_profile: {
+        name: 'Admin',
+        bio: 'ወደ አዱኛው የሶስተኛ ዓመት የ AI ማሰልጠኛ ማዕከል እንኳን በደህና መጡ',
+        photoUrl: ''
+      },
+      backgrounds: {
+        bodyColor: '#0b1120', bodyImage: '',
+        formColor: '#182234', formImage: '',
+        frameColor: '#020617', frameImage: ''
+      }
+    };
+
+    for (const [key, val] of Object.entries(defaults)) {
+      await pool.query(
+        `INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING`,
+        [key, JSON.stringify(val)]
+      );
     }
-  } catch (e) { console.error('DB load error:', e.message); }
-  return {
-    users: [],
-    userAccess: {},
-    moduleControls: { chat: 'allowed', photo: 'allowed', video: 'allowed' },
-    adminProfile: {
-      name: 'Admin',
-      bio: 'ወደ አዱኛው የሶስተኛ ዓመት የ AI ማሰልጠኛ ማዕከል እንኳን በደህና መጡ',
-      photoUrl: ''
-    },
-    trainingData: [],
-    userActivities: [],
-    backgrounds: {
-      bodyColor: '#0b1120', bodyImage: '',
-      formColor: '#182234', formImage: '',
-      frameColor: '#020617', frameImage: ''
-    }
-  };
+    console.log('✅ Database ተዘጋጅቷል');
+  } catch (err) {
+    console.error('❌ Database init error:', err.message);
+  }
 }
 
-let db = loadDB();
-
-function saveDB() {
-  try {
-    fs.writeFileSync(DB_FILE, JSON.stringify(db), 'utf8');
-  } catch (e) { console.error('DB save error:', e.message); }
+async function getSetting(key) {
+  const r = await pool.query('SELECT value FROM settings WHERE key = $1', [key]);
+  return r.rows[0] ? r.rows[0].value : null;
+}
+async function setSetting(key, value) {
+  await pool.query(
+    `INSERT INTO settings (key, value) VALUES ($1, $2)
+     ON CONFLICT (key) DO UPDATE SET value = $2`,
+    [key, JSON.stringify(value)]
+  );
 }
 
-// ---------- GMAIL SMTP ----------
+// ---------- GMAIL ----------
 const GMAIL_USER = process.env.GMAIL_USER || 'your-email@gmail.com';
 const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'your-16-char-app-password';
 
@@ -65,14 +124,13 @@ transporter.verify((error) => {
   else console.log('✅ Gmail SMTP ዝግጁ ነው።');
 });
 
-// ---------- OTP ----------
 let otpStore = {};
 
 // ---------- ROUTES ----------
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'adu.com')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'user.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
 
-// OTP
+// ---------- OTP ----------
 app.post('/api/send-otp', async (req, res) => {
   const { email, name } = req.body || {};
   if (!email) return res.status(400).json({ error: 'Email ያስፈልጋል' });
@@ -116,121 +174,289 @@ app.post('/api/verify-otp', (req, res) => {
   res.json({ success: true });
 });
 
-// USERS
-app.get('/api/users', (req, res) => {
-  const result = db.users.map(u => ({
-    ...u,
-    status: db.userAccess[u.email.toLowerCase()] || u.status || 'active'
-  }));
-  res.json(result);
+// ---------- USERS ----------
+app.get('/api/users', async (req, res) => {
+  try {
+    const usersRes = await pool.query('SELECT * FROM users ORDER BY created_at DESC');
+    const accessRes = await pool.query('SELECT * FROM user_access');
+    const accessMap = {};
+    accessRes.rows.forEach(r => { accessMap[r.email] = r.status; });
+
+    const result = usersRes.rows.map(u => ({
+      firstName: u.first_name,
+      lastName: u.last_name,
+      phone: u.phone,
+      email: u.email,
+      status: accessMap[u.email] || u.status || 'active'
+    }));
+    res.json(result);
+  } catch (err) {
+    console.error('users error:', err.message);
+    res.status(500).json({ error: 'Database error' });
+  }
 });
 
-app.post('/api/users/access', (req, res) => {
+app.post('/api/users/access', async (req, res) => {
   const { email, status } = req.body || {};
   if (!email) return res.status(400).json({ error: 'Email ያስፈልጋል' });
-  db.userAccess[String(email).trim().toLowerCase()] = status || 'active';
-  saveDB();
-  res.json({ success: true });
+  const cleanEmail = String(email).trim().toLowerCase();
+  try {
+    await pool.query(
+      `INSERT INTO user_access (email, status) VALUES ($1, $2)
+       ON CONFLICT (email) DO UPDATE SET status = $2`,
+      [cleanEmail, status || 'active']
+    );
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Database error' });
+  }
 });
 
-app.post('/api/signup', (req, res) => {
+app.post('/api/signup', async (req, res) => {
   const { firstName, lastName, phone, email, password } = req.body || {};
   if (!email || !password) return res.status(400).json({ error: 'Email እና password ያስፈልጋሉ' });
   const cleanEmail = String(email).trim().toLowerCase();
-  if (db.users.find(u => u.email.toLowerCase() === cleanEmail)) {
-    return res.status(409).json({ error: 'ይህ email አስቀድሞ ተመዝግቧል' });
+  try {
+    const exists = await pool.query('SELECT 1 FROM users WHERE email = $1', [cleanEmail]);
+    if (exists.rows.length) return res.status(409).json({ error: 'ይህ email አስቀድሞ ተመዝግቧል' });
+
+    await pool.query(
+      `INSERT INTO users (first_name, last_name, phone, email, password, status, created_at)
+       VALUES ($1, $2, $3, $4, $5, 'active', $6)`,
+      [firstName || '', lastName || '', phone || '', cleanEmail, password, Date.now()]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error('signup error:', err.message);
+    res.status(500).json({ error: 'Database error' });
   }
-  db.users.push({ firstName: firstName || '', lastName: lastName || '', phone: phone || '', email: cleanEmail, password, status: 'active', createdAt: Date.now() });
-  saveDB();
-  res.json({ success: true });
 });
 
-app.post('/api/login', (req, res) => {
+app.post('/api/login', async (req, res) => {
   const { email, password } = req.body || {};
   const cleanEmail = String(email || '').trim().toLowerCase();
-  const user = db.users.find(u => u.email.toLowerCase() === cleanEmail);
-  if (!user || user.password !== password) return res.status(401).json({ error: 'የተሳሳተ email ወይም password' });
-  res.json({ success: true, user: { firstName: user.firstName, lastName: user.lastName, email: user.email } });
+  try {
+    const r = await pool.query('SELECT * FROM users WHERE email = $1', [cleanEmail]);
+    const user = r.rows[0];
+    if (!user || user.password !== password) {
+      return res.status(401).json({ error: 'የተሳሳተ email ወይም password' });
+    }
+    res.json({
+      success: true,
+      user: { firstName: user.first_name, lastName: user.last_name, email: user.email }
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Database error' });
+  }
 });
 
-// MODULE CONTROLS
-app.get('/api/module-controls', (req, res) => res.json(db.moduleControls));
-app.post('/api/module-controls', (req, res) => {
-  db.moduleControls = { ...db.moduleControls, ...(req.body || {}) };
-  saveDB();
-  res.json({ success: true, ...db.moduleControls });
+// ---------- MODULE CONTROLS ----------
+app.get('/api/module-controls', async (req, res) => {
+  try {
+    res.json(await getSetting('module_controls'));
+  } catch {
+    res.json({ chat: 'allowed', photo: 'allowed', video: 'allowed' });
+  }
+});
+app.post('/api/module-controls', async (req, res) => {
+  try {
+    const current = (await getSetting('module_controls')) || {};
+    const updated = { ...current, ...(req.body || {}) };
+    await setSetting('module_controls', updated);
+    res.json({ success: true, ...updated });
+  } catch {
+    res.status(500).json({ error: 'Database error' });
+  }
 });
 
-// ADMIN PROFILE
-app.get('/api/admin-profile', (req, res) => res.json(db.adminProfile));
-app.post('/api/admin-profile', (req, res) => {
-  db.adminProfile = { ...db.adminProfile, ...(req.body || {}) };
-  saveDB();
-  res.json({ success: true, ...db.adminProfile });
+// ---------- ADMIN PROFILE ----------
+app.get('/api/admin-profile', async (req, res) => {
+  try {
+    res.json(await getSetting('admin_profile'));
+  } catch {
+    res.json({ name: 'Admin', bio: '', photoUrl: '' });
+  }
+});
+app.post('/api/admin-profile', async (req, res) => {
+  try {
+    const current = (await getSetting('admin_profile')) || {};
+    const updated = { ...current, ...(req.body || {}) };
+    await setSetting('admin_profile', updated);
+    res.json({ success: true, ...updated });
+  } catch {
+    res.status(500).json({ error: 'Database error' });
+  }
 });
 
-// TRAINING
-app.get('/api/training', (req, res) => res.json(db.trainingData));
-app.post('/api/training', (req, res) => {
-  const entry = { id: Date.now(), ...(req.body || {}) };
-  db.trainingData.push(entry);
-  saveDB();
-  res.json({ success: true, entry });
-});
-app.patch('/api/training/:id/intervene', (req, res) => {
-  const item = db.trainingData.find(t => String(t.id) === String(req.params.id));
-  if (!item) return res.status(404).json({ error: 'አልተገኘም' });
-  item.interveneActive = !item.interveneActive;
-  saveDB();
-  res.json({ success: true, item });
-});
-app.delete('/api/training/:id', (req, res) => {
-  db.trainingData = db.trainingData.filter(t => String(t.id) !== String(req.params.id));
-  saveDB();
-  res.json({ success: true });
+// ---------- TRAINING ----------
+app.get('/api/training', async (req, res) => {
+  try {
+    const r = await pool.query('SELECT * FROM training_data ORDER BY id DESC');
+    const items = r.rows.map(t => ({
+      id: Number(t.id),
+      prompt: t.prompt,
+      response: t.response,
+      interveneResponse: t.intervene_response,
+      interveneActive: t.intervene_active,
+      imageUrl: t.image_url,
+      videoUrl: t.video_url
+    }));
+    res.json(items);
+  } catch {
+    res.json([]);
+  }
 });
 
-// ACTIVITIES
-app.get('/api/user-activities', (req, res) => res.json(db.userActivities.slice(-100)));
-app.post('/api/user-activities', (req, res) => {
-  const entry = { id: Date.now(), ...(req.body || {}) };
-  db.userActivities.push(entry);
-  if (db.userActivities.length > 200) db.userActivities = db.userActivities.slice(-200);
-  saveDB();
-  res.json({ success: true });
-});
-app.delete('/api/user-activities', (req, res) => {
-  db.userActivities = [];
-  saveDB();
-  res.json({ success: true });
-});
-
-// BACKGROUNDS
-app.get('/api/backgrounds', (req, res) => res.json(db.backgrounds));
-app.post('/api/backgrounds', (req, res) => {
-  db.backgrounds = { ...db.backgrounds, ...(req.body || {}) };
-  saveDB();
-  res.json({ success: true, ...db.backgrounds });
+app.post('/api/training', async (req, res) => {
+  const b = req.body || {};
+  const id = b.id || Date.now();
+  try {
+    await pool.query(
+      `INSERT INTO training_data (id, prompt, response, intervene_response, intervene_active, image_url, video_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [id, b.prompt || '', b.response || '', b.interveneResponse || '', !!b.interveneActive, b.imageUrl || '', b.videoUrl || '']
+    );
+    res.json({ success: true, entry: { id, ...b } });
+  } catch (err) {
+    console.error('training insert:', err.message);
+    res.status(500).json({ error: 'Database error' });
+  }
 });
 
-// CHAT
-app.post('/api/chat', (req, res) => {
+app.patch('/api/training/:id/intervene', async (req, res) => {
+  try {
+    const r = await pool.query(
+      'UPDATE training_data SET intervene_active = NOT intervene_active WHERE id = $1 RETURNING *',
+      [req.params.id]
+    );
+    if (!r.rows.length) return res.status(404).json({ error: 'አልተገኘም' });
+    res.json({ success: true });
+  } catch {
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.delete('/api/training/:id', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM training_data WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+  } catch {
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// ---------- ACTIVITIES ----------
+app.get('/api/user-activities', async (req, res) => {
+  try {
+    const r = await pool.query('SELECT * FROM user_activities ORDER BY id DESC LIMIT 100');
+    const items = r.rows.map(a => ({
+      id: Number(a.id),
+      user: a.user,
+      module: a.module,
+      detail: a.detail,
+      time: a.time,
+      previewImage: a.preview_image,
+      previewVideo: a.preview_video
+    }));
+    res.json(items);
+  } catch {
+    res.json([]);
+  }
+});
+
+app.post('/api/user-activities', async (req, res) => {
+  const b = req.body || {};
+  const id = b.id || Date.now();
+  try {
+    await pool.query(
+      `INSERT INTO user_activities (id, "user", module, detail, time, preview_image, preview_video)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [id, b.user || '', b.module || '', b.detail || '', b.time || '', b.previewImage || '', b.previewVideo || '']
+    );
+    await pool.query(
+      `DELETE FROM user_activities WHERE id NOT IN (
+        SELECT id FROM user_activities ORDER BY id DESC LIMIT 200
+      )`
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error('activity insert:', err.message);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.delete('/api/user-activities', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM user_activities');
+    res.json({ success: true });
+  } catch {
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// ---------- BACKGROUNDS ----------
+app.get('/api/backgrounds', async (req, res) => {
+  try {
+    res.json(await getSetting('backgrounds'));
+  } catch {
+    res.json({
+      bodyColor: '#0b1120', bodyImage: '',
+      formColor: '#182234', formImage: '',
+      frameColor: '#020617', frameImage: ''
+    });
+  }
+});
+app.post('/api/backgrounds', async (req, res) => {
+  try {
+    const current = (await getSetting('backgrounds')) || {};
+    const updated = { ...current, ...(req.body || {}) };
+    await setSetting('backgrounds', updated);
+    res.json({ success: true, ...updated });
+  } catch {
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// ---------- CHAT ----------
+app.post('/api/chat', async (req, res) => {
   const { message } = req.body || {};
   const q = String(message || '').toLowerCase();
-  const matched = db.trainingData.find(item => {
-    const p = String(item.prompt || '').toLowerCase();
-    return p && (q.includes(p) || p.includes(q));
-  });
-  if (matched) {
-    if (matched.interveneActive && matched.interveneResponse) {
-      return res.json({ reply: `[ጣልቃ ገብ መልስ] ${matched.interveneResponse}`, imageUrl: matched.imageUrl || null, videoUrl: matched.videoUrl || null });
+  try {
+    const r = await pool.query('SELECT * FROM training_data');
+    const matched = r.rows.find(item => {
+      const p = String(item.prompt || '').toLowerCase();
+      return p && (q.includes(p) || p.includes(q));
+    });
+    if (matched) {
+      if (matched.intervene_active && matched.intervene_response) {
+        return res.json({
+          reply: `[ጣልቃ ገብ መልስ] ${matched.intervene_response}`,
+          imageUrl: matched.image_url || null,
+          videoUrl: matched.video_url || null
+        });
+      }
+      return res.json({
+        reply: matched.response,
+        imageUrl: matched.image_url || null,
+        videoUrl: matched.video_url || null
+      });
     }
-    return res.json({ reply: matched.response, imageUrl: matched.imageUrl || null, videoUrl: matched.videoUrl || null });
+    res.json({
+      reply: `ጥያቄህ "${message}" ደርሶኛል። አድሚኑ ገና ለዚህ ጥያቄ መልስ አልሰጠም።`,
+      imageUrl: null,
+      videoUrl: null
+    });
+  } catch {
+    res.json({ reply: 'ሰርቨር ስህተት ተፈጥሯል።', imageUrl: null, videoUrl: null });
   }
-  res.json({ reply: `ጥያቄህ "${message}" ደርሶኛል። አድሚኑ ገና ለዚህ ጥያቄ መልስ አልሰጠም።`, imageUrl: null, videoUrl: null });
 });
 
-app.listen(PORT, HOST, () => {
-  console.log('✅ AI Portal Server ተጀምሯል!');
-  console.log(`   http://localhost:${PORT}`);
+// ---------- START ----------
+initDb().then(() => {
+  app.listen(PORT, HOST, () => {
+    console.log('================================================');
+    console.log('✅ AI Portal Server ተጀምሯል!');
+    console.log(`   http://localhost:${PORT}`);
+    console.log('================================================');
+  });
 });
