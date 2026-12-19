@@ -55,6 +55,28 @@
         .msg-box { padding: 0.65rem; border-radius: 0.5rem; font-size: 0.84rem; margin-bottom: 0.85rem; text-align: center; }
         .msg-error { background: rgba(220,38,38,0.22); border: 1px solid #dc2626; color: #fca5a5; }
         .msg-info { background: rgba(37,99,235,0.22); border: 1px solid #2563eb; color: #93c5fd; }
+        .msg-action-btn {
+            display: inline-block;
+            margin-top: 0.5rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 0.4rem;
+            border: 1px solid #60a5fa;
+            background: #2563eb;
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+        .bottom-notice {
+            margin-top: 0.7rem;
+            padding: 0.6rem 0.75rem;
+            border-radius: 0.5rem;
+            border: 2px solid #eab308;
+            background: rgba(234, 179, 8, 0.16);
+            color: #fef08a;
+            font-size: 0.83rem;
+            text-align: center;
+        }
 
         .app-container {
             width: 100%; max-width: 900px; height: 94vh;
@@ -176,34 +198,14 @@
 
     <div id="auth-board" class="auth-card">
         <div class="tabs">
-            <button id="tab-signup" class="tab-btn active" type="button">sign in</button>
-            <button id="tab-login" class="tab-btn active" type="button">log in</button>
+            <button id="tab-signup" class="tab-btn active" type="button">Sign Up</button>
+            <button id="tab-login" class="tab-btn hidden" type="button">Login</button>
         </div>
 
         <div class="form-body">
             <div id="auth-msg" class="msg-box hidden"></div>
 
-            <form id="login-form">
-                <div class="form-group">
-                    <label>First Name</label>
-                    <input type="text" id="login-fname" placeholder="Enter first name" required />
-                </div>
-                <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" id="login-email" placeholder="example@gmail.com" required />
-                </div>
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" id="login-password" placeholder="Enter password" required />
-                </div>
-                <button type="submit" class="btn-primary">Login & Send Code</button>
-                <div style="margin-top:0.6rem; text-align:center;">
-                    <h4 style="color: Red;">Account not registered yet!</h4>
-                    <a href="#signup" id="link-to-signup">sin up</a>
-                </div>
-            </form>
-
-            <form id="signup-form" class="hidden">
+            <form id="signup-form">
                 <div class="row-2">
                     <div class="form-group">
                         <label>First Name</label>
@@ -234,9 +236,31 @@
                 </div>
                 <button type="submit" class="btn-primary">Create Account & Verify</button>
                 <div style="margin-top:0.6rem; text-align:center;">
-                    <h4 style="color: Red;">Account was registered!</h4>
-                    <a href="#login" id="link-to-login">log in</a>
+                    <h4 style="color: Red;">Account was registered !</h4>
+                    <a href="#login" id="link-to-login">Login</a>
                 </div>
+                <div id="signup-notice-box" class="bottom-notice hidden"></div>
+            </form>
+
+            <form id="login-form" class="hidden">
+                <div class="form-group">
+                    <label>First Name</label>
+                    <input type="text" id="login-fname" placeholder="Enter first name" required />
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="login-email" placeholder="example@gmail.com" required />
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" placeholder="Enter password" required />
+                </div>
+                <button type="submit" class="btn-primary">Login & Send Code</button>
+                <div style="margin-top:0.6rem; text-align:center;">
+                    <h4 style="color: Red;">Account not registered yet!</h4>
+                    <a href="#signup" id="link-to-signup">Sign Up</a>
+                </div>
+                <div id="login-notice-box" class="bottom-notice hidden"></div>
             </form>
 
             <form id="verify-form" class="hidden">
@@ -255,7 +279,7 @@
 
     <div id="main-app" class="app-container hidden">
         <header class="app-header">
-            <h1>AI Training & Management</h1>
+            <h1>platform independentwith adugnaw</h1>
             <button id="btn-logout" class="btn-logout" type="button">Logout</button>
         </header>
 
@@ -263,8 +287,8 @@
             <div class="admin-profile-bar">
                 <img id="admin-profile-img" class="admin-avatar" alt="Admin Profile" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><rect width='80' height='80' fill='%232563eb'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='28' font-family='sans-serif'>AI</text></svg>" />
                 <div class="admin-meta">
-                    <div class="admin-tag">Admin Profile Update</div>
-                    <div id="admin-profile-text" class="admin-bio">ወደ አዱኛው የሶስተኛ ዓመት የ AI ማሰልጠኛ ማዕከል እንኳን በደህና መጡ</div>
+                    <div class="admin-tag">Admin Profile</div>
+                    <div id="admin-profile-text" class="admin-bio">አዱኛው ማዕከል እንኳን በደህና መጡ</div>
                 </div>
             </div>
 
@@ -290,7 +314,7 @@
                 </div>
             </div>
             <form id="chat-form" class="chat-form">
-                <input type="text" id="chat-input" placeholder="ጥያቄ ይጻፉ ወይም ፎቶ/ቪዲዮ ይጠይቁ..." required />
+                <input type="text" id="chat-input" placeholder="ጥያቄ ይጻፉ ወይም  ይጠይቁ..." required />
                 <button type="submit">Send</button>
             </form>
         </section>
@@ -357,19 +381,19 @@
                 </div>
 
                 <div style="margin-top:1rem; padding-top:0.85rem; border-top:1px solid var(--border-color);">
-                    <h3 style="font-size:0.95rem; color:#4ade80; margin-bottom:0.55rem;">Photo Collage (ብዙ ፎቶዎችን ማዋሃድ)</h3>
+                    <h3 style="font-size:0.95rem; color:#4ade80; margin-bottom:0.55rem;">Photo Collage</h3>
                     <div class="row-2">
                         <div class="form-group" style="margin-bottom:0;">
                             <label>Collage Layout</label>
                             <select id="collage-layout">
                                 <option value="layout-1">1 Photo (Full)</option>
-                                <option value="layout-2" selected>2 Photos (Side by Side)</option>
+                                <option value="layout-2" selected>2 Photos </option>
                                 <option value="layout-3">3 Photos (Grid)</option>
                                 <option value="layout-4">4 Photos (2x2 Grid)</option>
                             </select>
                         </div>
                         <div class="form-group" style="margin-bottom:0;">
-                            <label>Add Photos (ብዙ ይምረጡ)</label>
+                            <label>Add Photos</label>
                             <input type="file" id="collage-upload" accept="image/*" multiple />
                         </div>
                     </div>
@@ -486,6 +510,16 @@
     <script>
         const API_BASE = 'https://ai-portal-6kj7.onrender.com';
         function api(path) { return API_BASE + path; }
+        function normalizeEmail(email) { return String(email || '').trim().toLowerCase(); }
+
+        function generateDynamicOTP() {
+            if (window.crypto && window.crypto.getRandomValues) {
+                const arr = new Uint32Array(1);
+                window.crypto.getRandomValues(arr);
+                return String(100000 + (arr[0] % 900000));
+            }
+            return String(Math.floor(100000 + Math.random() * 900000));
+        }
 
         const tabLogin = document.getElementById('tab-login');
         const tabSignup = document.getElementById('tab-signup');
@@ -493,6 +527,8 @@
         const signupForm = document.getElementById('signup-form');
         const verifyForm = document.getElementById('verify-form');
         const authMsg = document.getElementById('auth-msg');
+        const signupNoticeBox = document.getElementById('signup-notice-box');
+        const loginNoticeBox = document.getElementById('login-notice-box');
         const authBoard = document.getElementById('auth-board');
         const mainApp = document.getElementById('main-app');
         const verifyEmailLabel = document.getElementById('verify-email-label');
@@ -522,12 +558,83 @@
         let pendingUser = null;
         let currentOTP = '';
 
-        function showMsg(text, type = 'info') {
-            authMsg.textContent = text;
+        function hideNotices() {
+            signupNoticeBox.classList.add('hidden');
+            signupNoticeBox.innerHTML = '';
+            loginNoticeBox.classList.add('hidden');
+            loginNoticeBox.innerHTML = '';
+        }
+
+        function showNotice(targetBox, text, actionLabel = '', actionTarget = '') {
+            hideNotices();
+            targetBox.innerHTML = '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            targetBox.appendChild(div);
+
+            if (actionLabel && actionTarget) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'msg-action-btn';
+                btn.textContent = actionLabel;
+                btn.addEventListener('click', () => {
+                    if (actionTarget === 'login') openLoginView();
+                    else if (actionTarget === 'signup') openSignupView();
+                });
+                targetBox.appendChild(btn);
+            }
+            targetBox.classList.remove('hidden');
+        }
+
+        function openLoginView() {
+            tabSignup.classList.add('hidden');
+            tabSignup.classList.remove('active');
+            tabLogin.classList.remove('hidden');
+            tabLogin.classList.add('active');
+            loginForm.classList.remove('hidden');
+            signupForm.classList.add('hidden');
+            verifyForm.classList.add('hidden');
+            clearMsg();
+            hideNotices();
+        }
+
+        function openSignupView() {
+            tabLogin.classList.add('hidden');
+            tabLogin.classList.remove('active');
+            tabSignup.classList.remove('hidden');
+            tabSignup.classList.add('active');
+            signupForm.classList.remove('hidden');
+            loginForm.classList.add('hidden');
+            verifyForm.classList.add('hidden');
+            clearMsg();
+            hideNotices();
+        }
+
+        function showMsg(text, type = 'info', actionLabel = '', actionTarget = '') {
+            authMsg.innerHTML = '';
+            const span = document.createElement('div');
+            span.textContent = text;
+            authMsg.appendChild(span);
+
+            if (actionLabel && actionTarget) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'msg-action-btn';
+                btn.textContent = actionLabel;
+                btn.addEventListener('click', () => {
+                    if (actionTarget === 'login') openLoginView();
+                    else if (actionTarget === 'signup') openSignupView();
+                });
+                authMsg.appendChild(btn);
+            }
+
             authMsg.className = `msg-box ${type === 'error' ? 'msg-error' : 'msg-info'}`;
             authMsg.classList.remove('hidden');
         }
-        function clearMsg() { authMsg.classList.add('hidden'); }
+        function clearMsg() {
+            authMsg.innerHTML = '';
+            authMsg.classList.add('hidden');
+        }
 
         function setElementBg(el, color, imageSrc) {
             if (!el) return;
@@ -588,13 +695,13 @@
         }
 
         async function getUserAccessStatus(email) {
-            const cleanEmail = String(email || '').trim().toLowerCase();
+            const cleanEmail = normalizeEmail(email);
             if (!cleanEmail) return 'active';
             try {
                 const res = await fetch(api('/api/users'));
                 if (res.ok) {
                     const users = await res.json();
-                    const found = Array.isArray(users) && users.find((u) => String(u.email || '').toLowerCase() === cleanEmail);
+                    const found = Array.isArray(users) && users.find((u) => normalizeEmail(u.email) === cleanEmail);
                     if (found && found.status) return found.status;
                 }
             } catch {}
@@ -647,31 +754,29 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(entry)
                 });
+                if (moduleName === 'Photo Editor' || moduleName === 'Video Editor') {
+                    const mediaType = moduleName === 'Video Editor' ? 'video' : 'photo';
+                    await fetch(api(`/api/media/${mediaType}`), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(entry)
+                    });
+                }
             } catch {}
         }
 
-        tabLogin.addEventListener('click', () => {
-            tabLogin.classList.add('active'); tabSignup.classList.remove('active');
-            loginForm.classList.remove('hidden'); signupForm.classList.add('hidden'); verifyForm.classList.add('hidden');
-            clearMsg();
-        });
-        tabSignup.addEventListener('click', () => {
-            tabSignup.classList.add('active'); tabLogin.classList.remove('active');
-            signupForm.classList.remove('hidden'); loginForm.classList.add('hidden'); verifyForm.classList.add('hidden');
-            clearMsg();
-        });
+        tabLogin.addEventListener('click', openLoginView);
+        tabSignup.addEventListener('click', openSignupView);
         document.getElementById('link-to-signup').addEventListener('click', (e) => {
             e.preventDefault();
-            tabSignup.click();
+            openSignupView();
         });
         document.getElementById('link-to-login').addEventListener('click', (e) => {
             e.preventDefault();
-            tabLogin.click();
+            openLoginView();
         });
         document.getElementById('btn-back-auth').addEventListener('click', () => {
-            verifyForm.classList.add('hidden');
-            loginForm.classList.remove('hidden');
-            clearMsg();
+            openSignupView();
         });
 
         async function loadAdminProfile() {
@@ -699,7 +804,10 @@
         }
 
         async function triggerEmailOTP(userObj) {
-            const status = await getUserAccessStatus(userObj.email);
+            const cleanEmail = normalizeEmail(userObj?.email);
+            if (!cleanEmail) return showMsg('Valid email is required!', 'error');
+
+            const status = await getUserAccessStatus(cleanEmail);
             if (status === 'revoked') {
                 return showMsg('Access Revoked! Your account access has been revoked by the Admin.', 'error');
             }
@@ -707,40 +815,63 @@
                 return showMsg('Account Blocked! Please contact the Admin to unblock your account.', 'error');
             }
 
-            pendingUser = userObj;
-            verifyEmailLabel.textContent = userObj.email;
+            pendingUser = { ...userObj, email: cleanEmail };
+            currentOTP = '';
+            verifyEmailLabel.textContent = cleanEmail;
             loginForm.classList.add('hidden');
             signupForm.classList.add('hidden');
             verifyForm.classList.remove('hidden');
+            hideNotices();
+
+            const otpInputEl = document.getElementById('otp-input');
+            if (otpInputEl) otpInputEl.value = '';
 
             try {
                 const res = await fetch(api('/api/send-otp'), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: userObj.email, name: userObj.firstName })
+                    body: JSON.stringify({ email: cleanEmail, name: userObj.firstName })
                 });
                 if (!res.ok) throw new Error('No backend');
-                currentOTP = 'SERVER';
-                showMsg('Verification code sent to your Gmail!', 'info');
+                const data = await res.json();
+
+                const otpCode = (data && data.otp) ? String(data.otp) : generateDynamicOTP();
+                currentOTP = data && data.otp ? 'SERVER' : otpCode;
+                if (otpInputEl) otpInputEl.value = otpCode;
+                showMsg(`OTP Code: ${otpCode}`, 'info');
             } catch {
-                currentOTP = String(Math.floor(100000 + Math.random() * 900000));
-                showMsg(`Demo Mode OTP: ${currentOTP}`, 'info');
+                const fallbackOtp = generateDynamicOTP();
+                currentOTP = fallbackOtp;
+                if (otpInputEl) otpInputEl.value = fallbackOtp;
+                showMsg(`OTP Code: ${fallbackOtp}`, 'info');
             }
         }
 
         signupForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             clearMsg();
+            hideNotices();
             const firstName = document.getElementById('signup-fname').value.trim();
             const lastName = document.getElementById('signup-lname').value.trim();
             const phone = document.getElementById('signup-phone').value.trim();
-            const email = document.getElementById('signup-email').value.trim();
+            const email = normalizeEmail(document.getElementById('signup-email').value);
             const password = document.getElementById('signup-password').value;
             const confirm = document.getElementById('signup-confirm').value;
 
-            if (password !== confirm) return showMsg('Passwords do not match!', 'error');
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                return showNotice(signupNoticeBox, 'የተሳሳተ ኢሜይል ነው! ትክክለኛ ኢሜይል ያስገቡ።');
+            }
+            if (password !== confirm) return showNotice(signupNoticeBox, 'Passwords do not match!');
 
-            localStorage.setItem('user_' + email, JSON.stringify({ firstName, lastName, phone, email, password }));
+            if (localStorage.getItem('user_' + email)) {
+                return showNotice(
+                    signupNoticeBox,
+                    'ይህ ኢሜይል ቀድሞ ተመዝግቧል! እባክዎ Login ይበሉ።',
+                    'Login',
+                    'login'
+                );
+            }
 
             try {
                 const res = await fetch(api('/api/signup'), {
@@ -749,9 +880,21 @@
                     body: JSON.stringify({ firstName, lastName, phone, email, password })
                 });
                 const data = await res.json();
-                if (!res.ok) return showMsg(data.error || 'Signup failed', 'error');
+                if (!res.ok) {
+                    const already = res.status === 409 || data.code === 'ALREADY_REGISTERED';
+                    return showNotice(
+                        signupNoticeBox,
+                        data.error || 'ይህ ኢሜይል ቀድሞ ተመዝግቧል! እባክዎ Login ይበሉ።',
+                        already ? 'Login' : '',
+                        already ? 'login' : ''
+                    );
+                }
+                localStorage.setItem('user_' + email, JSON.stringify({ firstName, lastName, phone, email, password }));
+                showMsg('በተሳካ ሁኔታ ተመዝግቧል! OTP እየተዘጋጀ ነው...', 'info');
                 await triggerEmailOTP({ firstName, lastName, phone, email });
             } catch {
+                localStorage.setItem('user_' + email, JSON.stringify({ firstName, lastName, phone, email, password }));
+                showMsg('Offline ሁኔታ: በመሳሪያው ተመዝግቧል።', 'info');
                 await triggerEmailOTP({ firstName, lastName, phone, email });
             }
         });
@@ -759,9 +902,15 @@
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             clearMsg();
+            hideNotices();
             const firstName = document.getElementById('login-fname').value.trim();
-            const email = document.getElementById('login-email').value.trim();
+            const email = normalizeEmail(document.getElementById('login-email').value);
             const password = document.getElementById('login-password').value;
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                return showNotice(loginNoticeBox, 'የተሳሳተ ኢሜይል ነው! ትክክለኛ ኢሜይል ያስገቡ።');
+            }
 
             try {
                 const res = await fetch(api('/api/login'), {
@@ -770,7 +919,16 @@
                     body: JSON.stringify({ email, password })
                 });
                 const data = await res.json();
-                if (!res.ok) return showMsg(data.error || 'Login failed', 'error');
+                if (!res.ok) {
+                    const notReg = res.status === 404 || data.code === 'NOT_REGISTERED';
+                    return showNotice(
+                        loginNoticeBox,
+                        data.error || 'Login አልተሳካም።',
+                        notReg ? 'Sign Up' : '',
+                        notReg ? 'signup' : ''
+                    );
+                }
+                showMsg(data.message || 'ተመዝግቧል! OTP እየተላከ ነው...', 'info');
                 await triggerEmailOTP({
                     firstName: firstName || data.user?.firstName || '',
                     lastName: data.user?.lastName || '',
@@ -778,18 +936,26 @@
                 });
             } catch {
                 const saved = localStorage.getItem('user_' + email);
-                if (saved) {
-                    const u = JSON.parse(saved);
-                    if (u.password !== password) return showMsg('Wrong password!', 'error');
-                    await triggerEmailOTP({ firstName: firstName || u.firstName, lastName: u.lastName || '', email });
-                } else {
-                    await triggerEmailOTP({ firstName, lastName: '', email });
+                if (!saved) {
+                    return showNotice(
+                        loginNoticeBox,
+                        'ያልተመዘገበ ኢሜይል ነው! እባክዎ መጀመሪያ ይመዝገቡ (Sign Up)።',
+                        'Sign Up',
+                        'signup'
+                    );
                 }
+                const u = JSON.parse(saved);
+                if (u.password !== password) {
+                    return showNotice(loginNoticeBox, 'የተሳሳተ password ነው! እንደገና ይሞክሩ።');
+                }
+                showMsg('ተመዝግቧል! OTP እየተላከ ነው...', 'info');
+                await triggerEmailOTP({ firstName: firstName || u.firstName, lastName: u.lastName || '', email });
             }
         });
 
         verifyForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!pendingUser?.email) return showMsg('Session expired. Please sign up or login again.', 'error');
             const code = document.getElementById('otp-input').value.trim();
 
             if (currentOTP === 'SERVER') {
@@ -800,7 +966,7 @@
                 });
                 if (!res.ok) return showMsg('Invalid verification code!', 'error');
             } else if (code !== currentOTP) {
-                return showMsg('Invalid code! Check the demo code shown above.', 'error');
+                return showMsg('Invalid code! Check the OTP shown above.', 'error');
             }
 
             const fullName = `${pendingUser.firstName || ''} ${pendingUser.lastName || ''}`.trim();
@@ -817,9 +983,7 @@
         document.getElementById('btn-logout').addEventListener('click', () => {
             mainApp.classList.add('hidden');
             authBoard.classList.remove('hidden');
-            verifyForm.classList.add('hidden');
-            loginForm.classList.remove('hidden');
-            clearMsg();
+            openSignupView();
         });
 
         document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -836,8 +1000,44 @@
         const chatInput = document.getElementById('chat-input');
         const chatMessages = document.getElementById('chat-messages');
 
-        const sampleAiImage = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='180'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%232563eb'/><stop offset='100%25' stop-color='%2316a34a'/></linearGradient></defs><rect width='320' height='180' fill='url(%23g)'/><text x='50%25' y='45%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='20' font-family='sans-serif'>AI Generated Image</text><text x='50%25' y='65%25' dominant-baseline='middle' text-anchor='middle' fill='%23e2e8f0' font-size='13' font-family='sans-serif'>3rd Year AI Training Center</text></svg>";
         const sampleAiVideo = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
+
+        function dataUrlToBlob(dataUrl) {
+            const parts = dataUrl.split(',');
+            const mimeMatch = parts[0].match(/:(.*?);/);
+            const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+            const binary = atob(parts[1]);
+            const len = binary.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+            return new Blob([bytes], { type: mime });
+        }
+
+        async function downloadMediaFile(url, filename) {
+            try {
+                let blob;
+                if (url.startsWith('data:')) {
+                    blob = dataUrlToBlob(url);
+                } else {
+                    const res = await fetch(url, { mode: 'cors' });
+                    if (!res.ok) throw new Error('Fetch failed');
+                    blob = await res.blob();
+                }
+
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = filename;
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+            } catch (err) {
+                console.error('Download error:', err);
+                alert('ማውረድ አልተቻለም። እባክዎ በአሳሽ (Chrome) ይክፈቱ።');
+            }
+        }
 
         function addBotBubble({ text, imageUrl, videoUrl }) {
             const div = document.createElement('div');
@@ -852,7 +1052,20 @@
                 img.src = imageUrl;
                 img.className = 'chat-media-img';
                 img.alt = 'AI Generated Image';
+                img.onerror = () => {
+                    img.remove();
+                    const errNote = document.createElement('div');
+                    errNote.textContent = 'ምስሉን መጫን አልተቻለም። እንደገና ይሞክሩ።';
+                    div.appendChild(errNote);
+                };
                 div.appendChild(img);
+
+                const dlBtn = document.createElement('button');
+                dlBtn.type = 'button';
+                dlBtn.className = 'btn-sm success';
+                dlBtn.textContent = '⬇ Download Image';
+                dlBtn.addEventListener('click', () => downloadMediaFile(imageUrl, `ai-image-${Date.now()}.png`));
+                div.appendChild(dlBtn);
             }
             if (videoUrl) {
                 const vid = document.createElement('video');
@@ -860,24 +1073,43 @@
                 vid.controls = true;
                 vid.className = 'chat-media-vid';
                 div.appendChild(vid);
+
+                const dlVidBtn = document.createElement('button');
+                dlVidBtn.type = 'button';
+                dlVidBtn.className = 'btn-sm primary';
+                dlVidBtn.textContent = '⬇ Download Video';
+                dlVidBtn.addEventListener('click', () => downloadMediaFile(videoUrl, `ai-video-${Date.now()}.mp4`));
+                div.appendChild(dlVidBtn);
             }
             chatMessages.appendChild(div);
             chatMessages.scrollTop = chatMessages.scrollHeight;
         }
 
+        function isVideoRequest(text) {
+            const lower = text.toLowerCase().trim();
+            return lower.includes('ቪዲዮ') || lower.includes('video') || lower.startsWith('video:');
+        }
+
+        function isImageRequest(text) {
+            const lower = text.toLowerCase().trim();
+            if (isVideoRequest(lower)) return false;
+            return (
+                lower.includes('ፎቶ') || lower.includes('ምስል') || lower.includes('ሳል') ||
+                lower.includes('photo') || lower.includes('image') || lower.includes('draw') ||
+                lower.startsWith('image:') || lower.startsWith('photo:')
+            );
+        }
+
         async function generateAIImage(prompt) {
-            try {
-                const res = await fetch(api('/api/ai-image'), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ prompt })
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.imageUrl) return data.imageUrl;
-                }
-            } catch {}
-            return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=512&height=512&nologo=true`;
+            const res = await fetch(api('/api/ai-image'), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt })
+            });
+            if (!res.ok) throw new Error('Image generation failed');
+            const data = await res.json();
+            if (!data.imageUrl) throw new Error('No image returned');
+            return data.imageUrl;
         }
 
         chatForm.addEventListener('submit', async (e) => {
@@ -897,19 +1129,24 @@
 
             await logUserActivity('AI Chat', `Asked: ${text}`);
 
-            const lower = text.toLowerCase();
-            if (lower.includes('ፎቶ') || lower.includes('photo') || lower.includes('image') || lower.includes('ሳል') || lower.includes('draw')) {
-                addBotBubble({ text: `ለ "${text}" የተዘጋጀ የ AI ምስል፦` });
-                const imgUrl = await generateAIImage(text);
-                addBotBubble({ text: '', imageUrl: imgUrl });
+            if (isVideoRequest(text)) {
+                addBotBubble({
+                    text: `ለ "${text}" የተዘጋጀ ቪዲዮ፦`,
+                    videoUrl: sampleAiVideo
+                });
                 return;
             }
 
-            if (lower.includes('ቪዲዮ') || lower.includes('video')) {
-                addBotBubble({
-                    text: `ለ "${text}" የተዘጋጀ የ AI ቪዲዮ፦`,
-                    videoUrl: sampleAiVideo
-                });
+            if (isImageRequest(text)) {
+                try {
+                    const imgUrl = await generateAIImage(text);
+                    addBotBubble({
+                        text: `ለ "${text}" የተዘጋጀ ምስል፦`,
+                        imageUrl: imgUrl
+                    });
+                } catch {
+                    addBotBubble({ text: 'ምስል ማመንጨት አልተቻለም። እንደገና ይሞክሩ።' });
+                }
                 return;
             }
 
