@@ -115,7 +115,7 @@ async function setSetting(key, value) {
   );
 }
 
-// ---------- RESEND EMAIL (ቁልፉ ከEnvironment ብቻ ይመጣል) ----------
+// ---------- RESEND EMAIL ----------
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const EMAIL_FROM = process.env.EMAIL_FROM || 'AI Training Center <onboarding@resend.dev>';
 const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
@@ -126,7 +126,7 @@ if (resend) {
   console.warn('⚠️ RESEND_API_KEY አልተዘጋጀም — ኢሜይል አይሰራም።');
 }
 
-// ---------- GEMINI AI (ቁልፉ ከEnvironment ብቻ ይመጣል) ----------
+// ---------- GEMINI AI ----------
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 let geminiModel = null;
 
@@ -449,7 +449,7 @@ app.post('/api/backgrounds', async (req, res) => {
   }
 });
 
-// ---------- 10. AI CHAT (Gemini + Training + Intervene) ----------
+// ---------- 10. AI CHAT ----------
 app.post('/api/chat', async (req, res) => {
   const { message } = req.body || {};
   const q = String(message || '').toLowerCase();
@@ -499,7 +499,7 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// ---------- 11. AI IMAGE GENERATION (Pollinations – ነጻ) ----------
+// ---------- 11. AI IMAGE GENERATION ----------
 app.post('/api/ai-image', async (req, res) => {
   const { prompt } = req.body || {};
   if (!prompt) return res.status(400).json({ error: 'Prompt ያስፈልጋል' });
