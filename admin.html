@@ -571,7 +571,7 @@
         function renderWorkPreview(act) {
             previewActiveLabel.textContent = `${act.user || 'User'} — ${act.module || 'Work'} (${act.time || ''})`;
             if (act.previewImage) {
-                workPreviewBox.innerHTML = `<img src="${act.previewImage}" alt="User Work Preview" />`;
+                workPreviewBox.innerHTML = `<img src="${act.previewImage}" alt="User Work Preview" onerror="this.style.display='none'" />`;
                 return;
             }
             if (act.previewVideo) {
