@@ -18,7 +18,6 @@
             --accent-amber: #d97706;
             --accent-red: #dc2626;
         }
-
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         body {
             background-color: var(--bg-body);
@@ -249,7 +248,6 @@
 
         <section id="sec-monitor" class="card">
             <h2>User Work Control & Live Preview</h2>
-
             <div class="row-2">
                 <div class="form-group">
                     <label for="ctrl-allow-chat">AI Chat Permission</label>
@@ -273,13 +271,11 @@
                     </select>
                 </div>
             </div>
-
             <div class="btn-row">
                 <button type="button" id="btn-save-controls" class="btn-green">Save Module Controls</button>
                 <button type="button" id="btn-refresh-preview" class="btn-blue">Refresh User Work Preview</button>
                 <button type="button" id="btn-clear-logs" class="btn-danger">Clear Activity Logs</button>
             </div>
-
             <div class="preview-stage">
                 <div class="preview-header">
                     <strong style="font-size:0.92rem; color:#4ade80;">Live Work Preview</strong>
@@ -289,7 +285,6 @@
                     <p class="empty-msg">No user work selected yet. Click "Preview Work" on any activity item below.</p>
                 </div>
             </div>
-
             <h2>User Activity Log</h2>
             <div id="activity-list" class="list-box">
                 <p class="empty-msg">No user activity recorded yet.</p>
@@ -298,7 +293,6 @@
 
         <section id="sec-profile" class="card hidden">
             <h2>Publish Admin Profile (Shows on User Portal Top)</h2>
-
             <div class="profile-preview">
                 <img id="preview-avatar" class="avatar-lg" alt="Admin Avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><rect width='80' height='80' fill='%2316a34a'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='28' font-family='sans-serif'>AD</text></svg>" />
                 <div class="profile-info">
@@ -306,7 +300,6 @@
                     <div id="preview-bio" class="profile-bio">ወደ አዱኛው የሶስተኛ ዓመት የ AI ማሰልጠኛ ማዕከል እንኳን በደህና መጡ</div>
                 </div>
             </div>
-
             <form id="profile-form">
                 <div class="form-group">
                     <label for="admin-name-input">Admin Name / Title</label>
@@ -330,7 +323,6 @@
 
         <section id="sec-training" class="card hidden">
             <h2>AI Training & Intervene Response</h2>
-
             <form id="training-form">
                 <div class="form-group">
                     <label for="train-prompt">User Question / Prompt</label>
@@ -362,7 +354,6 @@
                 </div>
                 <button type="submit" class="btn-blue">Save Training & Intervene Rule</button>
             </form>
-
             <h2 style="margin-top:0.5rem;">Saved Training & Intervene Rules</h2>
             <div id="training-list" class="list-box">
                 <p class="empty-msg">Loading training data...</p>
@@ -391,7 +382,6 @@
 
         <section id="sec-theme" class="card hidden">
             <h2>Body, Form & Frame Background Selector</h2>
-
             <div class="row-2">
                 <div class="sub-box">
                     <h3>Body Background</h3>
@@ -494,7 +484,6 @@
                         <div class="demo-submit-btn">Login & Send Code</div>
                     </div>
                 </div>
-
                 <div id="frame-bg-preview" class="frame-bg-demo">
                     <strong style="font-size:0.9rem;">Frame Background Preview</strong>
                     <span class="item-meta">Photo & Video frames use this background</span>
@@ -504,7 +493,6 @@
     </div>
 
     <script>
-        // ✅ የእርስዎ ትክክለኛ የRender አድራሻ
         const API_BASE = 'https://ai-portal-6kj7.onrender.com';
         function api(path) { return API_BASE + path; }
 
