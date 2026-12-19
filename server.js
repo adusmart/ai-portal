@@ -1,16 +1,16 @@
 const express = require('express');
-const nodemailer = require('nodemailer');
 const cors = require('cors');
 const path = require('path');
 const os = require('os');
 const { Pool } = require('pg');
+const { Resend } = require('resend');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 
 // ---------- MIDDLEWARE ----------
-// ✅ CORS — ከGitHub Pages እና ከሌሎች መሳሪያዎች እንዲገናኝ
 app.use(cors({
   origin: '*',
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -20,7 +20,7 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(express.static(__dirname));
 
-// ---------- POSTGRESQL DATABASE ----------
+// ---------- POSTGRESQL ----------
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes('render.com')
@@ -85,12 +85,9 @@ async function initDb() {
         photoUrl: ''
       },
       backgrounds: {
-        bodyColor: '#0b1120',
-        bodyImage: '',
-        formColor: '#182234',
-        formImage: '',
-        frameColor: '#020617',
-        frameImage: ''
+        bodyColor: '#0b1120', bodyImage: '',
+        formColor: '#182234', formImage: '',
+        frameColor: '#020617', frameImage: ''
       }
     };
 
@@ -110,7 +107,6 @@ async function getSetting(key) {
   const r = await pool.query('SELECT value FROM settings WHERE key = $1', [key]);
   return r.rows[0] ? r.rows[0].value : null;
 }
-
 async function setSetting(key, value) {
   await pool.query(
     `INSERT INTO settings (key, value) VALUES ($1, $2)
@@ -119,31 +115,36 @@ async function setSetting(key, value) {
   );
 }
 
-// ---------- GMAIL SMTP SETUP ----------
-const GMAIL_USER = process.env.GMAIL_USER || 'your-email@gmail.com';
-const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'your-16-char-app-password';
+// ---------- RESEND EMAIL (ቁልፉ ከEnvironment ብቻ ይመጣል) ----------
+const RESEND_API_KEY = process.env.RESEND_API_KEY;
+const EMAIL_FROM = process.env.EMAIL_FROM || 'AI Training Center <onboarding@resend.dev>';
+const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
 
-const transporter = nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 587,
-  secure: false,
-  auth: {
-    user: GMAIL_USER,
-    pass: GMAIL_APP_PASSWORD
-  }
-});
+if (resend) {
+  console.log('✅ Resend Email ዝግጁ ነው።');
+} else {
+  console.warn('⚠️ RESEND_API_KEY አልተዘጋጀም — ኢሜይል አይሰራም።');
+}
 
-transporter.verify((error) => {
-  if (error) {
-    console.error('❌ Gmail SMTP ግንኙነት አልተሳካም:', error.message);
-  } else {
-    console.log('✅ Gmail SMTP ዝግጁ ነው።');
+// ---------- GEMINI AI (ቁልፉ ከEnvironment ብቻ ይመጣል) ----------
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+let geminiModel = null;
+
+if (GEMINI_API_KEY) {
+  try {
+    const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+    geminiModel = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    console.log('✅ Gemini AI ዝግጁ ነው።');
+  } catch (err) {
+    console.error('❌ Gemini init error:', err.message);
   }
-});
+} else {
+  console.warn('⚠️ GEMINI_API_KEY አልተዘጋጀም — AI Chat ያለ AI ይሰራል።');
+}
 
 let otpStore = {};
 
-// ---------- ROOT ROUTES ----------
+// ---------- ROUTES ----------
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
@@ -155,14 +156,15 @@ app.get('/admin', (req, res) => {
 app.post('/api/send-otp', async (req, res) => {
   const { email, name } = req.body || {};
   if (!email) return res.status(400).json({ error: 'Email ያስፈልጋል' });
+  if (!resend) return res.status(500).json({ error: 'RESEND_API_KEY አልተዘጋጀም' });
 
   const cleanEmail = String(email).trim().toLowerCase();
   const otp = String(Math.floor(100000 + Math.random() * 900000));
   otpStore[cleanEmail] = { code: otp, expiresAt: Date.now() + 10 * 60 * 1000 };
 
   try {
-    await transporter.sendMail({
-      from: `"AI Training Center" <${GMAIL_USER}>`,
+    await resend.emails.send({
+      from: EMAIL_FROM,
       to: cleanEmail,
       subject: 'የማረጋገጫ ኮድ - AI Training Center',
       html: `
@@ -170,12 +172,8 @@ app.post('/api/send-otp', async (req, res) => {
           <h2 style="color: #60a5fa;">AI Training & Management</h2>
           <p>ሰላም ${name || 'ተጠቃሚ'}፣</p>
           <p>የማረጋገጫ ኮድዎ፦</p>
-          <div style="font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #4ade80; background: #020617; padding: 18px; text-align: center; border-radius: 8px; border: 1px solid #334155;">
-            ${otp}
-          </div>
-          <p style="margin-top: 18px; color: #94a3b8; font-size: 14px;">
-            ኮዱ ለ10 ደቂቃ ይሰራል። ካላጠየቁት ይህን ኢሜይል ችላ ይበሉ።
-          </p>
+          <div style="font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #4ade80; background: #020617; padding: 18px; text-align: center; border-radius: 8px; border: 1px solid #334155;">${otp}</div>
+          <p style="margin-top: 18px; color: #94a3b8; font-size: 14px;">ኮዱ ለ10 ደቂቃ ይሰራል። ካላጠየቁት ይህን ኢሜይል ችላ ይበሉ።</p>
         </div>
       `
     });
@@ -292,7 +290,6 @@ app.get('/api/module-controls', async (req, res) => {
     res.json({ chat: 'allowed', photo: 'allowed', video: 'allowed' });
   }
 });
-
 app.post('/api/module-controls', async (req, res) => {
   try {
     const current = (await getSetting('module_controls')) || {};
@@ -312,7 +309,6 @@ app.get('/api/admin-profile', async (req, res) => {
     res.json({ name: 'Admin', bio: '', photoUrl: '' });
   }
 });
-
 app.post('/api/admin-profile', async (req, res) => {
   try {
     const current = (await getSetting('admin_profile')) || {};
@@ -324,7 +320,7 @@ app.post('/api/admin-profile', async (req, res) => {
   }
 });
 
-// ---------- 7. TRAINING & INTERVENE ----------
+// ---------- 7. TRAINING ----------
 app.get('/api/training', async (req, res) => {
   try {
     const r = await pool.query('SELECT * FROM training_data ORDER BY id DESC');
@@ -436,16 +432,12 @@ app.get('/api/backgrounds', async (req, res) => {
     res.json(await getSetting('backgrounds'));
   } catch {
     res.json({
-      bodyColor: '#0b1120',
-      bodyImage: '',
-      formColor: '#182234',
-      formImage: '',
-      frameColor: '#020617',
-      frameImage: ''
+      bodyColor: '#0b1120', bodyImage: '',
+      formColor: '#182234', formImage: '',
+      frameColor: '#020617', frameImage: ''
     });
   }
 });
-
 app.post('/api/backgrounds', async (req, res) => {
   try {
     const current = (await getSetting('backgrounds')) || {};
@@ -457,7 +449,7 @@ app.post('/api/backgrounds', async (req, res) => {
   }
 });
 
-// ---------- 10. AI CHAT ----------
+// ---------- 10. AI CHAT (Gemini + Training + Intervene) ----------
 app.post('/api/chat', async (req, res) => {
   const { message } = req.body || {};
   const q = String(message || '').toLowerCase();
@@ -474,31 +466,50 @@ app.post('/api/chat', async (req, res) => {
         return res.json({
           reply: `[ጣልቃ ገብ መልስ] ${matched.intervene_response}`,
           imageUrl: matched.image_url || null,
-          videoUrl: matched.video_url || null
+          videoUrl: matched.video_url || null,
+          source: 'intervene'
         });
       }
       return res.json({
         reply: matched.response,
         imageUrl: matched.image_url || null,
-        videoUrl: matched.video_url || null
+        videoUrl: matched.video_url || null,
+        source: 'training'
       });
+    }
+
+    if (geminiModel) {
+      try {
+        const result = await geminiModel.generateContent(message);
+        const reply = result.response.text();
+        return res.json({ reply, imageUrl: null, videoUrl: null, source: 'gemini' });
+      } catch (aiErr) {
+        console.error('Gemini error:', aiErr.message);
+      }
     }
 
     res.json({
       reply: `ጥያቄህ "${message}" ደርሶኛል። አድሚኑ ገና ለዚህ ጥያቄ መልስ አልሰጠም።`,
       imageUrl: null,
-      videoUrl: null
+      videoUrl: null,
+      source: 'fallback'
     });
   } catch {
-    res.json({
-      reply: `ጥያቄህ "${message}" ደርሶኛል።`,
-      imageUrl: null,
-      videoUrl: null
-    });
+    res.json({ reply: 'ሰርቨር ስህተት ተፈጥሯል።', imageUrl: null, videoUrl: null });
   }
 });
 
-// ---------- START SERVER ----------
+// ---------- 11. AI IMAGE GENERATION (Pollinations – ነጻ) ----------
+app.post('/api/ai-image', async (req, res) => {
+  const { prompt } = req.body || {};
+  if (!prompt) return res.status(400).json({ error: 'Prompt ያስፈልጋል' });
+  res.json({
+    success: true,
+    imageUrl: `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=512&height=512&nologo=true`
+  });
+});
+
+// ---------- START ----------
 initDb().then(() => {
   app.listen(PORT, HOST, () => {
     const nets = os.networkInterfaces();
