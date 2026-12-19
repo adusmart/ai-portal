@@ -125,7 +125,6 @@
         video { width: 100%; height: 100%; object-fit: contain; }
         a { color: green; }
 
-        /* 🆕 Photo Collage Styles */
         .collage-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -160,7 +159,6 @@
             font-size: 0.75rem; cursor: pointer; line-height: 1;
         }
 
-        /* 🆕 CapCut Video Styles */
         .video-controls-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
         .btn-sm { padding: 0.38rem 0.72rem; border: 1px solid var(--border-color); border-radius: 0.4rem; background: rgba(15, 23, 42, 0.85); color: #f8fafc; font-size: 0.78rem; cursor: pointer; }
         .btn-sm.primary { background: #2563eb; border-color: #2563eb; }
@@ -358,7 +356,6 @@
                     <div id="photo-emoji-overlay" class="overlay-badge overlay-emoji"></div>
                 </div>
 
-                <!-- 🆕 Photo Collage Section -->
                 <div style="margin-top:1rem; padding-top:0.85rem; border-top:1px solid var(--border-color);">
                     <h3 style="font-size:0.95rem; color:#4ade80; margin-bottom:0.55rem;">Photo Collage (ብዙ ፎቶዎችን ማዋሃድ)</h3>
                     <div class="row-2">
@@ -441,7 +438,6 @@
                     </div>
                 </div>
 
-                <!-- 🆕 CapCut-style timeline controls -->
                 <div class="video-timeline">
                     <strong style="font-size:0.86rem; color:#4ade80;">CapCut Timeline Controls</strong>
                     <div class="timeline-row">
@@ -836,7 +832,6 @@
             });
         });
 
-        // ============ AI CHAT (Gemini + Training + AI Image) ============
         const chatForm = document.getElementById('chat-form');
         const chatInput = document.getElementById('chat-input');
         const chatMessages = document.getElementById('chat-messages');
@@ -938,7 +933,6 @@
             }
         });
 
-        // ============ PHOTO EDITOR ============
         function renderPhoto() {
             document.getElementById('val-scale').textContent = scaleSlider.value + '%';
             document.getElementById('val-brightness').textContent = brightSlider.value + '%';
@@ -1013,7 +1007,6 @@
             await logUserActivity('Photo Editor', 'Downloaded edited photo', { previewImage: dataUrl });
         });
 
-        // ============ 🆕 PHOTO COLLAGE ============
         const collageGrid = document.getElementById('collage-grid');
         const collageLayout = document.getElementById('collage-layout');
         const collageUpload = document.getElementById('collage-upload');
@@ -1130,7 +1123,6 @@
 
         renderCollageGrid();
 
-        // ============ VIDEO EDITOR (CapCut-style) ============
         function applyVideoSettings() {
             videoPlayer.playbackRate = Number(vSpeed.value);
             document.getElementById('val-speed').textContent = vSpeed.value + 'x';
