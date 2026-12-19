@@ -208,7 +208,7 @@
                     <div class="form-group">
                         <label>First Name</label>
                         <input type="text" id="signup-fname" placeholder="First name" required />
-                    </div><br>
+                    </div>
                     <div class="form-group">
                         <label>Last Name</label>
                         <input type="text" id="signup-lname" placeholder="Father's name" required />
@@ -226,7 +226,7 @@
                     <div class="form-group">
                         <label>Password</label>
                         <input type="password" id="signup-password" placeholder="Password" required />
-                    </div><br>
+                    </div>
                     <div class="form-group">
                         <label>Confirm Password</label>
                         <input type="password" id="signup-confirm" placeholder="Confirm" required />
@@ -917,10 +917,21 @@
                 const res = await fetch(api('/api/chat'), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: text })
+                    body: JSON.stringify({
+                        message: text,
+                        userEmail: pendingUser?.email || '',
+                        userName: pendingUser?.firstName || 'User'
+                    })
                 });
                 if (!res.ok) throw new Error('No backend');
                 const data = await res.json();
+
+                if (data.source === 'queued' && data.pendingId) {
+                    addBotBubble({ text: data.reply });
+                    pollChatStatus(data.pendingId);
+                    return;
+                }
+
                 addBotBubble({
                     text: data.reply || 'መልስ ተገኝቷል።',
                     imageUrl: data.imageUrl || null,
@@ -928,10 +939,35 @@
                 });
             } catch {
                 addBotBubble({
-                    text: `ጥያቄህ "${text}" ደርሶኛል። ለማንኛውም ጥያቄ፣ ፎቶ ወይም ቪዲዮ ከ Node.js ሰርቨር (/api/chat) ጋር ሲገናኝ ሙሉ ምላሽ ይሰጣል።`
+                    text: `ጥያቄህ "${text}" ደርሶኛል።`
                 });
             }
         });
+
+        async function pollChatStatus(pendingId) {
+            let attempts = 0;
+            const maxAttempts = 30;
+
+            const interval = setInterval(async () => {
+                attempts++;
+                try {
+                    const res = await fetch(api('/api/chat-status/' + pendingId));
+                    const data = await res.json();
+
+                    if (data.replied) {
+                        clearInterval(interval);
+                        const label = data.status === 'admin' ? '👤 አድሚን' : '🤖 Gemini AI';
+                        addBotBubble({ text: `${label}: ${data.reply}` });
+                        return;
+                    }
+
+                    if (attempts >= maxAttempts) {
+                        clearInterval(interval);
+                        addBotBubble({ text: '⏳ ምላሽ አልተገኘም። እባክዎ እንደገና ይሞክሩ።' });
+                    }
+                } catch {}
+            }, 5000);
+        }
 
         function renderPhoto() {
             document.getElementById('val-scale').textContent = scaleSlider.value + '%';
