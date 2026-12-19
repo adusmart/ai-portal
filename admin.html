@@ -285,6 +285,13 @@
                     <p class="empty-msg">No user work selected yet. Click "Preview Work" on any activity item below.</p>
                 </div>
             </div>
+
+            <!-- 🆕 Pending Chat Messages -->
+            <h2>Pending Chat Messages (2-Min Queue)</h2>
+            <div id="pending-list" class="list-box">
+                <p class="empty-msg">No pending messages.</p>
+            </div>
+
             <h2>User Activity Log</h2>
             <div id="activity-list" class="list-box">
                 <p class="empty-msg">No user activity recorded yet.</p>
@@ -518,7 +525,7 @@
                 document.querySelectorAll('section.card').forEach((s) => s.classList.add('hidden'));
                 btn.classList.add('active');
                 document.getElementById(btn.dataset.tab).classList.remove('hidden');
-                if (btn.dataset.tab === 'sec-monitor') loadMonitorAndPreview();
+                if (btn.dataset.tab === 'sec-monitor') { loadMonitorAndPreview(); loadPendingMessages(); }
                 if (btn.dataset.tab === 'sec-users') loadUsers();
                 if (btn.dataset.tab === 'sec-training') loadTraining();
             });
@@ -624,6 +631,7 @@
 
         document.getElementById('btn-refresh-preview').addEventListener('click', () => {
             loadMonitorAndPreview();
+            loadPendingMessages();
             showStatus('Refreshed user work preview.');
         });
 
@@ -1182,6 +1190,65 @@
                 usersList.appendChild(div);
             });
         }
+
+        // 🆕 Pending Messages
+        const pendingList = document.getElementById('pending-list');
+
+        async function loadPendingMessages() {
+            if (!pendingList) return;
+            try {
+                const res = await fetch(api('/api/admin/pending'));
+                const items = await res.json();
+
+                if (!items.length) {
+                    pendingList.innerHTML = '<p class="empty-msg">No pending messages.</p>';
+                    return;
+                }
+
+                pendingList.innerHTML = '';
+                items.forEach((item) => {
+                    const div = document.createElement('div');
+                    div.className = 'item-card';
+                    const elapsed = Math.floor((Date.now() - Number(item.created_at)) / 1000);
+                    const remaining = Math.max(0, 120 - elapsed);
+
+                    div.innerHTML = `
+                        <div class="item-top">
+                            <div class="item-q">${escapeHtml(item.user_name || 'User')} • ${escapeHtml(item.user_email || '')}</div>
+                            <span class="status-pill st-blocked">⏳ ${remaining}s</span>
+                        </div>
+                        <div class="item-a">${escapeHtml(item.message)}</div>
+                        <div class="item-actions">
+                            <input type="text" class="btn-intervene-input" placeholder="Admin reply..." style="flex:1; padding:0.4rem; border-radius:0.4rem; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-main);" />
+                            <button type="button" class="btn-green btn-intervene-reply" data-id="${escapeHtml(item.id)}">Send Reply</button>
+                        </div>
+                    `;
+                    div.querySelector('.btn-intervene-reply').addEventListener('click', async () => {
+                        const input = div.querySelector('.btn-intervene-input');
+                        const reply = input.value.trim();
+                        if (!reply) return;
+
+                        try {
+                            await fetch(api('/api/admin/intervene'), {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ pendingId: item.id, reply })
+                            });
+                            showStatus('✅ Reply sent to user!');
+                            loadPendingMessages();
+                        } catch {
+                            showStatus('❌ Failed to send reply.');
+                        }
+                    });
+                    pendingList.appendChild(div);
+                });
+            } catch {
+                pendingList.innerHTML = '<p class="empty-msg">No pending messages.</p>';
+            }
+        }
+
+        setInterval(loadPendingMessages, 10000);
+        loadPendingMessages();
 
         initTheme();
         initProfile();
