@@ -76,6 +76,18 @@ async function initDb() {
         value JSONB NOT NULL
       );
     `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS pending_messages (
+        id BIGINT PRIMARY KEY,
+        user_email TEXT,
+        user_name TEXT,
+        message TEXT,
+        admin_reply TEXT,
+        status TEXT DEFAULT 'pending',
+        created_at BIGINT,
+        replied_at BIGINT
+      );
+    `);
 
     const defaults = {
       module_controls: { chat: 'allowed', photo: 'allowed', video: 'allowed' },
@@ -133,8 +145,11 @@ let geminiModel = null;
 if (GEMINI_API_KEY) {
   try {
     const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
-    geminiModel = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-    console.log('✅ Gemini AI ዝግጁ ነው።');
+    geminiModel = genAI.getGenerativeModel({
+      model: 'gemini-2.0-flash',
+      generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
+    });
+    console.log('✅ Gemini 2.0 Flash ዝግጁ ነው።');
   } catch (err) {
     console.error('❌ Gemini init error:', err.message);
   }
@@ -449,9 +464,9 @@ app.post('/api/backgrounds', async (req, res) => {
   }
 });
 
-// ---------- 10. AI CHAT ----------
+// ---------- 10. AI CHAT (Queue + Admin Intervene + Gemini) ----------
 app.post('/api/chat', async (req, res) => {
-  const { message } = req.body || {};
+  const { message, userEmail, userName } = req.body || {};
   const q = String(message || '').toLowerCase();
 
   try {
@@ -478,28 +493,114 @@ app.post('/api/chat', async (req, res) => {
       });
     }
 
-    if (geminiModel) {
-      try {
-        const result = await geminiModel.generateContent(message);
-        const reply = result.response.text();
-        return res.json({ reply, imageUrl: null, videoUrl: null, source: 'gemini' });
-      } catch (aiErr) {
-        console.error('Gemini error:', aiErr.message);
-      }
-    }
+    const pendingId = Date.now();
+    await pool.query(
+      `INSERT INTO pending_messages (id, user_email, user_name, message, status, created_at)
+       VALUES ($1, $2, $3, $4, 'pending', $5)`,
+      [pendingId, userEmail || '', userName || '', message, Date.now()]
+    );
 
     res.json({
-      reply: `ጥያቄህ "${message}" ደርሶኛል። አድሚኑ ገና ለዚህ ጥያቄ መልስ አልሰጠም።`,
+      reply: `ጥያቄህ "${message}" ደርሶኛል። አድሚኑ በ2 ደቂቃ ውስጥ ምላሽ ይሰጣል።`,
       imageUrl: null,
       videoUrl: null,
-      source: 'fallback'
+      source: 'queued',
+      pendingId
     });
-  } catch {
+
+    setTimeout(async () => {
+      try {
+        const check = await pool.query(
+          'SELECT * FROM pending_messages WHERE id = $1',
+          [pendingId]
+        );
+        const row = check.rows[0];
+
+        if (row && row.status === 'pending' && !row.admin_reply) {
+          if (geminiModel) {
+            try {
+              const result = await geminiModel.generateContent(message);
+              const reply = result.response.text();
+              await pool.query(
+                `UPDATE pending_messages SET admin_reply = $1, status = 'gemini', replied_at = $2 WHERE id = $3`,
+                [reply, Date.now(), pendingId]
+              );
+              console.log(`✅ Gemini መልስ ሰጠ (${pendingId})`);
+            } catch (aiErr) {
+              console.error('❌ Gemini error:', aiErr.message);
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Queue check error:', err.message);
+      }
+    }, 2 * 60 * 1000);
+
+  } catch (err) {
+    console.error('chat error:', err.message);
     res.json({ reply: 'ሰርቨር ስህተት ተፈጥሯል።', imageUrl: null, videoUrl: null });
   }
 });
 
-// ---------- 11. AI IMAGE GENERATION ----------
+// ---------- 11. CHAT STATUS ----------
+app.get('/api/chat-status/:id', async (req, res) => {
+  try {
+    const r = await pool.query(
+      'SELECT * FROM pending_messages WHERE id = $1',
+      [req.params.id]
+    );
+    const row = r.rows[0];
+    if (!row) return res.json({ status: 'not_found' });
+
+    if (row.admin_reply) {
+      return res.json({
+        status: row.status,
+        reply: row.admin_reply,
+        replied: true
+      });
+    }
+
+    const elapsed = Date.now() - Number(row.created_at);
+    const remaining = Math.max(0, 2 * 60 * 1000 - elapsed);
+    res.json({
+      status: 'pending',
+      replied: false,
+      remainingSeconds: Math.ceil(remaining / 1000)
+    });
+  } catch {
+    res.json({ status: 'error' });
+  }
+});
+
+// ---------- 12. ADMIN PENDING MESSAGES ----------
+app.get('/api/admin/pending', async (req, res) => {
+  try {
+    const r = await pool.query(
+      `SELECT * FROM pending_messages WHERE status = 'pending' ORDER BY created_at DESC LIMIT 50`
+    );
+    res.json(r.rows);
+  } catch {
+    res.json([]);
+  }
+});
+
+// ---------- 13. ADMIN INTERVENE ----------
+app.post('/api/admin/intervene', async (req, res) => {
+  const { pendingId, reply } = req.body || {};
+  if (!pendingId || !reply) return res.status(400).json({ error: 'pendingId እና reply ያስፈልጋሉ' });
+
+  try {
+    await pool.query(
+      `UPDATE pending_messages SET admin_reply = $1, status = 'admin', replied_at = $2 WHERE id = $3`,
+      [reply, Date.now(), pendingId]
+    );
+    res.json({ success: true });
+  } catch {
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// ---------- 14. AI IMAGE GENERATION ----------
 app.post('/api/ai-image', async (req, res) => {
   const { prompt } = req.body || {};
   if (!prompt) return res.status(400).json({ error: 'Prompt ያስፈልጋል' });
