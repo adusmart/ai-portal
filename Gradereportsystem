@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grade Report System — Debre Tabor University</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Tahoma,sans-serif; }
+  html, body { max-width:100%; overflow-x:hidden; }
+  body { background:#eef2f7; color:#1a1a2e; min-height:100vh; }
+
+  /* ---- Login Wrapper Only ---- */
+  .login-wrap { display:flex; align-items:center; justify-content:center; min-height:100vh;
+    padding:18px 12px; overflow-y:auto;
+    background:linear-gradient(135deg,#1e3c72 0%,#2a5298 100%); }
+  .login-card { background:#fff; padding:28px 22px; border-radius:14px; width:100%;
+    max-width:390px; margin:auto; box-shadow:0 20px 50px rgba(0,0,0,.3); }
+  .login-card h1 { font-size:19px; text-align:center; margin-bottom:5px; color:#1e3c72; }
+  .login-card p.sub { text-align:center; color:#888; font-size:12px; margin-bottom:20px; }
+
+  .field { margin-bottom:13px; }
+  .field label { display:block; font-size:12px; font-weight:600; color:#555; margin-bottom:5px; }
+  .field input, .field select { width:100%; padding:10px 12px; border:1px solid #d0d5dd;
+    border-radius:8px; font-size:14px; outline:none; transition:.2s; background:#fff; }
+  .field input:focus, .field select:focus { border-color:#2a5298; box-shadow:0 0 0 3px rgba(42,82,152,.12); }
+  .row-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  .btn { display:inline-block; text-align:center; padding:9px 14px; border:none;
+    border-radius:8px; cursor:pointer; font-size:13.5px; font-weight:600;
+    transition:.2s; user-select:none; }
+  .btn-primary { background:#2a5298; color:#fff; }
+  .btn-primary:hover { background:#1e3c72; }
+  .btn-block { display:block; width:100%; }
+  .btn-sm { padding:6px 10px; font-size:12px; }
+  .btn-danger { background:#e74c3c; color:#fff; }
+  .btn-success { background:#27ae60; color:#fff; }
+  .btn-outline { background:transparent; border:1px solid #ccc; color:#444; }
+  .btn-outline:hover { background:#f0f2f5; }
+
+  .msg-box { padding:10px 12px; border-radius:8px; font-size:12.5px; margin-bottom:12px; display:none; }
+  .msg-box.error { display:block; background:#fdecea; color:#b3261e; border:1px solid #f5c6cb; }
+  .msg-box.info { display:block; background:#e8f4fd; color:#1e5f9e; border:1px solid #b8daff; }
+  .msg-box.success { display:block; background:#e2f5e9; color:#1e8449; border:1px solid #b7ebc9; }
+
+  /* ---- App Layout ---- */
+  .app { display:none; }
+  .app.active { display:block; min-height:100vh; width:100%; }
+
+  .top-nav-bar {
+    background:#1e3c72; color:#fff; padding:10px 14px;
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;
+    box-shadow:0 2px 10px rgba(0,0,0,.15);
+  }
+  .top-nav-bar .brand { font-size:15px; font-weight:700; display:flex; align-items:center; gap:6px; }
+  .top-nav-bar .nav-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:1; justify-content:flex-end; }
+  .top-nav-bar select.nav-list {
+    padding:7px 10px; border-radius:8px; border:none; font-size:13px; font-weight:600;
+    background:#fff; color:#1e3c72; max-width:240px; outline:none;
+  }
+  .top-nav-bar .user-chip { font-size:12px; color:#c9d6f0; }
+  .top-nav-bar .user-chip b { color:#fff; }
+
+  .main { width:100%; padding:14px 12px 30px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px; }
+  .topbar h2 { font-size:18px; color:#1e3c72; }
+  .topbar .crumb { font-size:11.5px; color:#777; }
+
+  .panel { background:#fff; border-radius:12px; padding:14px;
+    box-shadow:0 2px 8px rgba(0,0,0,.06); margin-bottom:14px; overflow-x:auto; width:100%; }
+  .panel-head { display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:12px; flex-wrap:wrap; gap:8px; }
+  .panel-head h3 { font-size:15px; color:#1e3c72; }
+
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  thead th { text-align:left; padding:9px 10px; background:#f7f9fc;
+    color:#555; font-weight:600; font-size:11.5px; text-transform:uppercase;
+    letter-spacing:.3px; border-bottom:1px solid #e5e9f0; white-space:normal; }
+  tbody td { padding:9px 10px; border-bottom:1px solid #f0f2f5; }
+  tbody tr:hover { background:#f9fbff; }
+  .empty { text-align:center; padding:20px; color:#aaa; font-size:13px; }
+
+  .badge { display:inline-block; padding:3px 8px; border-radius:20px; font-size:11px; font-weight:600; }
+  .badge-A, .badge-A- { background:#d4f5e2; color:#1e8449; }
+  .badge-B+, .badge-B, .badge-B- { background:#d6e9f8; color:#1e5f9e; }
+  .badge-C+, .badge-C, .badge-C- { background:#fdf3d0; color:#8a6d1a; }
+  .badge-D { background:#fde2d0; color:#a04a15; }
+  .badge-F { background:#fbdada; color:#b3261e; }
+  .badge-P { background:#d4f5e2; color:#1e8449; }
+  .badge-sub { background:#e2f5e9; color:#1e8449; }
+  .badge-lock { background:#fff3cd; color:#856404; }
+
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
+  .toolbar input, .toolbar select { padding:8px 10px; border:1px solid #d0d5dd;
+    border-radius:8px; font-size:13px; outline:none; max-width:100%; }
+
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.5);
+    display:flex; align-items:center; justify-content:center; z-index:1000; padding:10px; }
+  .modal-overlay.hidden { display:none; }
+  .modal { background:#fff; border-radius:12px; width:480px; max-width:96vw;
+    max-height:90vh; overflow:auto; box-shadow:0 20px 50px rgba(0,0,0,.3); }
+  .modal-header { display:flex; justify-content:space-between; align-items:center;
+    padding:14px 16px; border-bottom:1px solid #eef1f5; }
+  .modal-header h3 { font-size:15px; color:#1e3c72; }
+  .modal-header .close-x { background:none; border:none; font-size:22px; cursor:pointer; color:#888; }
+  .modal-body { padding:16px; }
+  .modal-body .field { margin-bottom:12px; }
+  .modal-foot { padding:0 16px 16px; display:flex; gap:8px; justify-content:flex-end; }
+
+  .toast { position:fixed; bottom:16px; right:12px; left:12px; max-width:360px; margin-left:auto;
+    background:#1e3c72; color:#fff; padding:11px 16px; border-radius:8px; font-size:12.5px; z-index:2000;
+    box-shadow:0 6px 20px rgba(0,0,0,.25); opacity:0; transform:translateY(20px);
+    transition:.3s; pointer-events:none; }
+  .toast.show { opacity:1; transform:translateY(0); }
+
+  /* Course Code Gate Card (For Instructor) */
+  .code-gate {
+    max-width:420px; margin:18px auto; background:#fff; border-radius:14px;
+    padding:24px 20px; box-shadow:0 4px 18px rgba(0,0,0,.08); text-align:center;
+    border:1px solid #e2e8f0;
+  }
+  .code-gate .gate-icon { font-size:36px; margin-bottom:8px; }
+  .code-gate h3 { color:#1e3c72; font-size:17px; margin-bottom:6px; }
+  .code-gate p { color:#666; font-size:12.5px; margin-bottom:16px; line-height:1.5; }
+  .code-gate input {
+    width:100%; padding:12px; border:2px solid #cbd5e1; border-radius:10px;
+    font-size:15px; font-weight:600; text-align:center; margin-bottom:12px; outline:none;
+    letter-spacing:.5px;
+  }
+  .code-gate input:focus { border-color:#2a5298; box-shadow:0 0 0 3px rgba(42,82,152,.15); }
+  .code-gate .error-text {
+    background:#fdecea; color:#b3261e; border:1px solid #f5c6cb;
+    padding:9px 12px; border-radius:8px; font-size:12.5px; font-weight:600;
+    margin-bottom:12px; display:none;
+  }
+  .code-gate .error-text.show { display:block; }
+
+  /* =========================================================
+     ASSESSMENT TABLE (Entry Table - Yellow & Red Diagonal)
+  ========================================================= */
+  .assess-wrap { width:100%; overflow-x:auto; padding-bottom:6px; -webkit-overflow-scrolling:touch; }
+  .assess-course-title {
+    color:#1e9e55; text-decoration:underline; font-size:16px; font-weight:700;
+    text-align:center; margin-bottom:10px; text-underline-offset:3px;
+    line-height:1.3;
+  }
+  .assess-table {
+    width:100%; min-width:560px; border-collapse:collapse;
+    border:3px solid #f1c40f; background:#fff; table-layout:fixed;
+  }
+  .assess-table th, .assess-table td {
+    border:3px solid #f1c40f; padding:5px 4px; vertical-align:middle;
+  }
+  .assess-table thead th {
+    background:#fff; color:#c0392b; font-weight:800;
+    text-align:center; vertical-align:middle;
+    font-size:13px; position:relative; padding:4px;
+  }
+  .assess-table thead th.id-col,
+  .assess-table thead th.name-col {
+    height:92px; font-size:14px; letter-spacing:.3px;
+  }
+  .assess-table thead th.rot-th {
+    height:92px; padding:2px; vertical-align:middle;
+  }
+  .rot-wrap {
+    display:flex; align-items:center; justify-content:center;
+    width:100%; height:84px; overflow:hidden; padding:2px;
+  }
+  .rot-txt {
+    display:inline-block;
+    transform:rotate(-35deg) translateY(-6px);
+    transform-origin:center center;
+    white-space:nowrap; font-weight:800; font-size:11.5px; color:#c0392b;
+    line-height:1; letter-spacing:.1px;
+  }
+  .assess-table tbody td {
+    font-size:12.5px; color:#111; background:#fff; text-align:center;
+    padding:7px 4px;
+  }
+  .assess-table tbody td.st-id {
+    font-weight:700; color:#1e3c72; font-size:11px;
+    word-break:break-all; line-height:1.25;
+  }
+  .assess-table tbody td.st-name {
+    text-align:left; font-weight:600; font-size:11.5px;
+    word-break:break-word; line-height:1.25;
+  }
+  .assess-table input.assess-input {
+    width:100%; max-width:66px; padding:6px 3px; text-align:center;
+    border:1.5px solid #d0d5dd; border-radius:6px; font-size:13px;
+    font-weight:600; outline:none; background:#f9fbff; color:#111;
+  }
+  .assess-table input.assess-input:focus {
+    border-color:#2a5298; background:#fff; box-shadow:0 0 0 2px rgba(42,82,152,.15);
+  }
+  .assess-table input.assess-input:disabled {
+    background:#f1f3f5; color:#555; border-color:#ddd;
+  }
+  .assess-table td.total-cell {
+    font-weight:800; color:#1e8449; font-size:13.5px; background:#f8fff9;
+  }
+  .assess-table td.action-cell { border-width:2px; text-align:center; }
+
+  /* =========================================================
+     INSTRUCTOR SUBMITTED GREEN TABLE (Matches latest upload)
+     course name (left) + course ID (right)
+     Green borders + green text:
+     name | ID | creidt | number grade | latter grade | grade point | status(fiel /pass)
+  ========================================================= */
+  .green-report-wrap {
+    width:100%; overflow-x:auto; background:#fff; padding:14px 10px 18px;
+    border-radius:10px;
+  }
+  .green-report-top {
+    display:flex; justify-content:space-between; align-items:flex-start;
+    color:#12a35a; font-weight:700; font-size:17px; margin-bottom:8px;
+    padding:0 4px; line-height:1.25; gap:10px;
+  }
+  .green-report-top .cn { text-align:left; max-width:60%; word-break:break-word; }
+  .green-report-top .cid { text-align:right; white-space:nowrap; }
+
+  .green-table {
+    width:100%; min-width:560px; border-collapse:collapse;
+    border:4px solid #19b56a; background:#fff; table-layout:fixed;
+  }
+  .green-table th, .green-table td {
+    border:4px solid #19b56a; padding:8px 6px; color:#12a35a;
+    vertical-align:middle;
+  }
+  .green-table thead th {
+    font-size:14.5px; font-weight:700; text-align:left;
+    background:#fff; text-transform:none; letter-spacing:0;
+    white-space:normal; line-height:1.25; border-bottom:4px solid #19b56a;
+  }
+  .green-table tbody td {
+    font-size:13.5px; font-weight:600; color:#111; background:#fff;
+    height:46px; word-break:break-word;
+  }
+  .green-table tbody td.ctr { text-align:center; }
+  .green-table tbody td.name-cell { text-align:left; color:#111; }
+  .green-table tbody td.id-cell { text-align:left; color:#111; font-weight:600; }
+  .green-table tbody td.status-pass { color:#12a35a; font-weight:700; }
+  .green-table tbody td.status-fail { color:#c0392b; font-weight:700; }
+
+  .assess-legend {
+    font-size:11.5px; color:#666; margin-top:8px; line-height:1.5;
+    background:#fffbe6; border:1px solid #ffe58f; padding:8px 10px; border-radius:8px;
+  }
+  .lock-note { background:#fff3cd; color:#856404; border:1px solid #ffeeba;
+    padding:10px 14px; border-radius:8px; font-size:12.5px; margin-bottom:10px; font-weight:600; }
+  .submitted-note { background:#e2f5e9; color:#1e8449; border:1px solid #b7ebc9;
+    padding:10px 14px; border-radius:8px; font-size:12.5px; margin-bottom:10px; font-weight:600; }
+
+  /* =========================================================
+     DTU OFFICIAL GRADE REPORT STYLE
+  ========================================================= */
+  .dtu-wrapper { width:100%; overflow-x:hidden; padding:0; }
+  .dtu-report {
+    background:#fff; color:#000; width:100%; max-width:960px; margin:0 auto;
+    border:1.5px solid #111; padding:14px 16px; font-family:Arial, Helvetica, sans-serif;
+    box-shadow:0 2px 10px rgba(0,0,0,.08); box-sizing:border-box; overflow-x:hidden;
+  }
+  .dtu-title { text-align:center; font-weight:700; }
+  .dtu-title .uni { font-size:18px; letter-spacing:.4px; }
+  .dtu-title .fac { font-size:14.5px; margin-top:4px; }
+  .dtu-title .rep { font-size:14.5px; margin-top:4px; }
+  .dtu-dots { border-top:3px dotted #000; margin:8px 0 10px; }
+
+  .dtu-info {
+    display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px 10px;
+    font-size:12.5px; margin-bottom:8px; width:100%;
+  }
+  .dtu-info b { font-weight:700; }
+  .dtu-info u { text-decoration:underline; text-underline-offset:2px; }
+  .dtu-info .span-2 { grid-column:span 2; }
+
+  .dtu-table { width:100%; border-collapse:collapse; font-size:12px; margin-bottom:8px; table-layout:fixed; }
+  .dtu-table th, .dtu-table td {
+    border:1px solid #111; padding:4px 5px; color:#000;
+    word-wrap:break-word; overflow-wrap:break-word;
+  }
+  .dtu-table th {
+    text-align:center; font-weight:700; background:#fff;
+    white-space:normal !important; text-transform:none; letter-spacing:0;
+    font-size:11.5px; line-height:1.15;
+  }
+  .dtu-table td.num { text-align:right; }
+  .dtu-table td.ctr { text-align:center; }
+  .dtu-table tr.total-row td { font-weight:700; }
+
+  .dtu-summary { width:84%; margin-left:auto; margin-right:auto; }
+  .dtu-summary th, .dtu-summary td { text-align:center; font-size:12px; }
+  .dtu-summary td.lbl { text-align:right; font-weight:700; }
+
+  .dtu-remark { text-align:center; margin:12px 0 16px; font-size:12.5px; }
+  .dtu-remark .rm-title { font-weight:700; text-decoration:underline; margin-bottom:6px; font-size:13.5px; }
+  .dtu-remark .rm-list { display:inline-block; text-align:left; line-height:1.8; }
+  .dtu-remark .rm-item { position:relative; padding-left:22px; }
+  .dtu-remark .rm-item .mark-x {
+    position:absolute; left:0; top:0; font-weight:700; font-size:13.5px;
+  }
+
+  .dtu-sig-row {
+    display:grid; grid-template-columns:1fr 1fr; gap:20px;
+    margin-top:16px; font-size:12.5px; line-height:1.9;
+  }
+  .dtu-sig-row .sig-title { font-weight:700; text-decoration:underline; margin-bottom:4px; }
+  .dtu-gen-line { text-align:center; font-size:12px; margin-top:12px; }
+
+  .admin-editable {
+    display:inline-block; min-width:14px; min-height:16px;
+    border-bottom:1px dashed #2a5298; background:#eef5ff;
+    padding:0 3px; border-radius:3px; cursor:text; outline:none;
+    color:#111; font:inherit;
+  }
+  .admin-editable:focus {
+    background:#fff7d6; border-bottom:2px solid #b3261e;
+    box-shadow:0 0 0 2px rgba(42,82,152,.15);
+  }
+  .admin-banner {
+    background:#e8f4fd; border:1px solid #b8daff; color:#1e5f9e;
+    padding:8px 12px; border-radius:8px; font-size:12px; margin-bottom:10px;
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;
+  }
+
+  @media (max-width: 768px) {
+    .main { padding:8px 5px 24px !important; }
+    .dtu-report { padding:10px 6px !important; border-width:1px !important; }
+    .dtu-title .uni { font-size:13.5px; }
+    .dtu-title .fac, .dtu-title .rep { font-size:11px; }
+    .dtu-dots { border-top-width:2px; margin:5px 0 6px; }
+    .dtu-info { grid-template-columns:1fr 1fr; gap:4px 6px; font-size:10px; }
+    .dtu-info .span-2 { grid-column:span 2; }
+    .dtu-table { font-size:8.5px; }
+    .dtu-table th {
+      font-size:7.8px !important; padding:3px 1px !important;
+      white-space:normal !important; line-height:1.1;
+    }
+    .dtu-table td { padding:3px 2px !important; }
+    .dtu-summary { width:100%; }
+    .dtu-summary th, .dtu-summary td { font-size:8.5px; padding:3px 2px; }
+    .dtu-remark { font-size:10px; margin:8px 0 10px; }
+    .dtu-remark .rm-title { font-size:11px; }
+    .dtu-remark .rm-list { line-height:1.55; }
+    .dtu-remark .rm-item { padding-left:16px; }
+    .dtu-remark .rm-item .mark-x { font-size:11px; }
+    .dtu-sig-row { grid-template-columns:1fr; gap:10px; font-size:10px; line-height:1.6; }
+    .dtu-gen-line { font-size:9.5px; margin-top:8px; }
+
+    .assess-course-title { font-size:13.5px; }
+    .assess-table { min-width:520px; border-width:2.5px; }
+    .assess-table th, .assess-table td { border-width:2.5px; }
+    .assess-table thead th.id-col,
+    .assess-table thead th.name-col,
+    .assess-table thead th.rot-th { height:82px; }
+    .rot-wrap { height:74px; }
+    .rot-txt { font-size:10.5px; transform:rotate(-35deg) translateY(-4px); }
+
+    .green-report-top { font-size:14px; }
+    .green-table { min-width:520px; border-width:3px; }
+    .green-table th, .green-table td { border-width:3px; padding:5px 4px; }
+    .green-table thead th { font-size:11.5px; }
+    .green-table tbody td { font-size:11.5px; height:40px; }
+  }
+
+  @media print {
+    @page { size: A4 landscape; margin: 6mm; }
+    body { background:#fff !important; }
+    .top-nav-bar, .topbar, .toolbar, .btn, .panel-head, .toast, .no-print, .admin-banner {
+      display:none !important;
+    }
+    .main { margin:0 !important; padding:0 !important; width:100% !important; }
+    .panel { box-shadow:none !important; border:none !important; padding:0 !important; margin:0 !important; overflow:visible !important; }
+    .dtu-wrapper { overflow:visible !important; padding:0 !important; }
+    .dtu-report {
+      width:100% !important; max-width:100% !important; margin:0 !important;
+      border:1px solid #000 !important; padding:8px 12px !important;
+      box-shadow:none !important; page-break-inside:avoid;
+    }
+    .admin-editable { border:none !important; background:transparent !important; padding:0 !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN PAGE ONLY ===== -->
+<div class="login-wrap" id="loginWrap">
+  <div class="login-card">
+    <h1>🎓 Grade Report System</h1>
+    <p class="sub">Debre Tabor University — Sign in with registered account</p>
+
+    <div id="loginMsg" class="msg-box"></div>
+
+    <div class="field">
+      <label>Username / Student ID / Email</label>
+      <input id="loginUser" placeholder="Enter registered username or ID" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label>Password</label>
+      <input id="loginPass" type="password" placeholder="Enter password">
+    </div>
+
+    <div class="btn btn-primary btn-block" role="button" onclick="doLogin()">Sign In</div>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div class="app" id="app">
+  <div class="top-nav-bar no-print">
+    <div class="brand"><span>🎓</span> <span>GRS — DTU</span></div>
+    <div class="nav-controls">
+      <select id="navSelect" class="nav-list" onchange="setView(this.value)"></select>
+      <div class="user-chip"><b id="uName">—</b> (<span id="uRole">—</span>)</div>
+      <div class="btn btn-sm btn-outline" style="background:#fff;color:#1e3c72;border:none;" role="button" onclick="doLogout()">Logout</div>
+    </div>
+  </div>
+
+  <main class="main">
+    <div class="topbar no-print" id="mainTopbar">
+      <div>
+        <h2 id="pageTitle">Official Grade Report</h2>
+        <div class="crumb" id="pageCrumb">Home / Official Grade Report</div>
+      </div>
+    </div>
+    <div id="content"></div>
+  </main>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay hidden" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle"></h3>
+      <span class="close-x" onclick="closeModal()">&times;</span>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   STATE & STORAGE
+========================================================= */
+const STORAGE_KEY = 'grs_dtu_v12';
+
+let DB = { students: [], users: [], courses: [], grades: [], enrollments: {}, settings: {} };
+let currentUser = null;
+let currentView = 'reports';
+let verifiedInstCourseId = null;
+let selectedAdminAssessCourseId = null;
+
+const REMARK_LIST = [
+  'First Class With Great Distinction',
+  'First Class With Distinction',
+  'First Class',
+  'Second Class',
+  'Lower Class',
+  'Lowest Class',
+  'Pass',
+  'Academic Warning',
+  'Forced Withdrawal',
+  'Academic Dismal',
+  'Complete Academic Dismal'
+];
+
+function scale4ToLetter(g) {
+  if (g >= 4.0) return 'A';
+  if (g >= 3.75) return 'A-';
+  if (g >= 3.50) return 'B+';
+  if (g >= 3.00) return 'B';
+  if (g >= 2.75) return 'B-';
+  if (g >= 2.50) return 'C+';
+  if (g >= 2.00) return 'C';
+  if (g >= 1.75) return 'C-';
+  if (g >= 1.50) return 'D';
+  return 'F';
+}
+function score100ToScale4(score) {
+  if (score >= 90) return 4.0;
+  if (score >= 85) return 3.75;
+  if (score >= 80) return 3.5;
+  if (score >= 75) return 3.0;
+  if (score >= 70) return 2.75;
+  if (score >= 65) return 2.5;
+  if (score >= 60) return 2.0;
+  if (score >= 50) return 1.75;
+  if (score >= 45) return 1.5;
+  return 0.0;
+}
+function scale4ToRemarkClass(cgpa) {
+  if (cgpa >= 3.75) return 'First Class With Great Distinction';
+  if (cgpa >= 3.25) return 'First Class With Distinction';
+  if (cgpa >= 3.00) return 'First Class';
+  if (cgpa >= 2.50) return 'Second Class';
+  if (cgpa >= 2.00) return 'Lower Class';
+  if (cgpa >= 1.75) return 'Lowest Class';
+  if (cgpa >= 1.50) return 'Pass';
+  if (cgpa >= 1.25) return 'Academic Warning';
+  if (cgpa >= 1.00) return 'Forced Withdrawal';
+  if (cgpa >= 0.50) return 'Academic Dismal';
+  return 'Complete Academic Dismal';
+}
+
+function calcAssessTotal(quiz, mid, ass, fin) {
+  let q = Number(quiz) || 0;
+  let m = Number(mid) || 0;
+  let a = Number(ass) || 0;
+  let f = Number(fin) || 0;
+  q = q > 10 ? q * 0.10 : q;
+  m = m > 20 ? m * 0.20 : m;
+  a = a > 20 ? a * 0.20 : a;
+  f = f > 50 ? f * 0.50 : f;
+  const total = q + m + a + f;
+  return +Math.max(0, Math.min(100, total)).toFixed(2);
+}
+
+function getStandardCourses() {
+  return [
+    { id: 1, code: 'SpSc 1011', title: 'Physical Fitness', creditHour: 0, semester: 1, year: 1, instructorId: 3, gradeMode: 'passfail', passMark: 50, status: 'draft' },
+    { id: 2, code: 'Psch 1011', title: 'General Psychology', creditHour: 5, semester: 1, year: 1, instructorId: 3, gradeMode: 'scale4', passMark: 50, status: 'draft' },
+    { id: 3, code: 'Phys 1011', title: 'General Physics', creditHour: 5, semester: 1, year: 1, instructorId: 3, gradeMode: 'scale4', passMark: 50, status: 'draft' },
+    { id: 4, code: 'LoCT 1011', title: 'Critical Thinking', creditHour: 5, semester: 1, year: 1, instructorId: 3, gradeMode: 'scale4', passMark: 50, status: 'draft' },
+    { id: 5, code: 'Math 1011', title: 'Mathematics For natural Science', creditHour: 5, semester: 1, year: 1, instructorId: 3, gradeMode: 'scale4', passMark: 50, status: 'draft' },
+    { id: 6, code: 'Incl 1012', title: 'Inclusiveness', creditHour: 3, semester: 1, year: 1, instructorId: 3, gradeMode: 'scale4', passMark: 50, status: 'draft' },
+    { id: 7, code: 'GeES 1011', title: 'Geography of Ethiopia and the Horn', creditHour: 5, semester: 1, year: 1, instructorId: 3, gradeMode: 'scale4', passMark: 50, status: 'draft' },
+    { id: 8, code: 'FLEn 1011', title: 'Communicative English Language Skills I', creditHour: 5, semester: 1, year: 1, instructorId: 3, gradeMode: 'scale4', passMark: 50, status: 'draft' }
+  ];
+}
+
+function getStandardGradeRows(studentId) {
+  return [
+    { studentId, courseId: 1, quiz: 8, mid: 15, ass: 16, fin: 36, total100: 75, numberGrade: 0, letterGrade: 'P', gradePoint: 0, status: 'draft' },
+    { studentId, courseId: 2, quiz: 7, mid: 14.5, ass: 15, fin: 35.5, total100: 72, numberGrade: 2.75, letterGrade: 'B-', gradePoint: 13.75, status: 'draft' },
+    { studentId, courseId: 3, quiz: 7.5, mid: 15, ass: 15.5, fin: 37, total100: 75, numberGrade: 3, letterGrade: 'B', gradePoint: 15, status: 'draft' },
+    { studentId, courseId: 4, quiz: 9, mid: 18, ass: 17.5, fin: 43, total100: 87.5, numberGrade: 3.75, letterGrade: 'A-', gradePoint: 18.75, status: 'draft' },
+    { studentId, courseId: 5, quiz: 8.5, mid: 17, ass: 16.5, fin: 40, total100: 82, numberGrade: 3.5, letterGrade: 'B+', gradePoint: 17.5, status: 'draft' },
+    { studentId, courseId: 6, quiz: 7, mid: 14.5, ass: 14.5, fin: 36, total100: 72, numberGrade: 2.75, letterGrade: 'B-', gradePoint: 8.25, status: 'draft' },
+    { studentId, courseId: 7, quiz: 8.5, mid: 17, ass: 16.5, fin: 40, total100: 82, numberGrade: 3.5, letterGrade: 'B+', gradePoint: 17.5, status: 'draft' },
+    { studentId, courseId: 8, quiz: 8.5, mid: 17, ass: 16.5, fin: 40, total100: 82, numberGrade: 3.5, letterGrade: 'B+', gradePoint: 17.5, status: 'draft' }
+  ];
+}
+
+function seedGradesForStudent(studentId) {
+  const existing = DB.grades.filter(g => g.studentId === studentId);
+  if (existing.length > 0) return;
+  const rows = getStandardGradeRows(studentId);
+  rows.forEach(r => {
+    r.id = nextId(DB.grades);
+    DB.grades.push(r);
+  });
+}
+
+/* =========================================================
+   ENROLLMENTS
+========================================================= */
+function getEnrolledStudents(courseId) {
+  if (!DB.enrollments) DB.enrollments = {};
+  const ids = DB.enrollments[courseId];
+  if (Array.isArray(ids)) {
+    return DB.students.filter(s => ids.includes(s.id));
+  }
+  return DB.students;
+}
+function setEnrollment(courseId, studentIds) {
+  if (!DB.enrollments) DB.enrollments = {};
+  DB.enrollments[courseId] = studentIds;
+  save();
+}
+
+/* =========================================================
+   SEED DATA
+========================================================= */
+function seedData() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      DB = JSON.parse(saved);
+      if (!DB.settings) DB.settings = {};
+      if (!DB.courses || !DB.courses.length) DB.courses = getStandardCourses();
+      if (!DB.enrollments) {
+        DB.enrollments = {
+          1: [1],
+          2: [1, 2],
+          3: [1, 2],
+          4: [1],
+          5: [1, 2],
+          6: [1],
+          7: [1, 2],
+          8: [1, 2]
+        };
+      }
+      return;
+    } catch(e) {}
+  }
+  DB = {
+    settings: {
+      university: 'DEBRE TABOR UNIVERSITY',
+      faculty: 'Freshman Faculty',
+      registrarName: 'Saba Zewdu Zegeye',
+      deanName: '',
+      generatedBy: 'Saba Zewdu',
+      reportDateText: '21 Feb 2025'
+    },
+    users: [
+      {
+        id: 3, username: 'instructor', identifier: 'instructor', identifierType: 'username',
+        name: 'Dr. Solomon (Staff)', role: 'instructor', email: '', phone: '0947655291', password: 'inst123'
+      },
+      {
+        id: 1, username: 'admin', identifier: 'admin', identifierType: 'username',
+        name: 'System Admin', role: 'admin', email: 'admin@dtu.edu.et', phone: '0947655291', password: 'admin123'
+      }
+    ],
+    students: [
+      {
+        id: 1, studentId: 'DTU17R7175', name: 'Adugnaw Nibretu Takele',
+        admission: 'Regular', major: 'Natural Science', program: 'Degree',
+        acYear: '2024/2025', section: '9', year: 1, semester: 1,
+        department: 'Natural Science', email: 'adugnaw@dtu.edu.et', phone: '0911111111',
+        username: 'adugnaw', identifier: 'adugnaw', identifierType: 'username',
+        role: 'student', password: 'student123', reportOverrides: {}
+      },
+      {
+        id: 2, studentId: 'DTU17R184358', name: 'Dd Ddf',
+        admission: 'Regular', major: 'Natural Science', program: 'Degree',
+        acYear: '2024/2025', section: '9', year: 1, semester: 1,
+        department: 'Natural Science', email: 'dd@dtu.edu.et', phone: '0922222222',
+        username: 'dd', identifier: 'dd', identifierType: 'username',
+        role: 'student', password: 'student123', reportOverrides: {}
+      }
+    ],
+    courses: getStandardCourses(),
+    enrollments: {
+      1: [1],
+      2: [1, 2],
+      3: [1, 2],
+      4: [1],
+      5: [1, 2],
+      6: [1],
+      7: [1, 2],
+      8: [1, 2]
+    },
+    grades: []
+  };
+  DB.grades = [
+    ...getStandardGradeRows(1).map((r, i) => ({ id: i + 1, ...r })),
+    ...getStandardGradeRows(2).map((r, i) => ({ id: 9 + i, ...r }))
+  ];
+  save();
+}
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(DB)); }
+function nextId(arr) { return arr.length ? Math.max(...arr.map(x => x.id)) + 1 : 1; }
+
+/* =========================================================
+   HELPERS
+========================================================= */
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+function showMsg(id, text, type = 'error') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'msg-box ' + type;
+}
+function clearMsg(id) {
+  const el = document.getElementById(id);
+  if (el) { el.className = 'msg-box'; el.textContent = ''; }
+}
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function badge(letter) {
+  return '<span class="badge badge-' + (letter || 'F') + '">' + (letter || '—') + '</span>';
+}
+function fmtNum(n) {
+  if (n == null || isNaN(n)) return '-';
+  return Number(n).toFixed(2).replace(/\.00$/, '');
+}
+function normalizeCode(str) {
+  return String(str || '').replace(/\s+/g, '').toLowerCase();
+}
+
+/* =========================================================
+   LOGIN LOGIC
+========================================================= */
+function doLogin() {
+  clearMsg('loginMsg');
+  const idRaw = document.getElementById('loginUser').value.trim();
+  const pass  = document.getElementById('loginPass').value;
+
+  if (!idRaw || !pass) {
+    showMsg('loginMsg', '⚠️ እባክዎ Username እና Password ያስገቡ።');
+    return;
+  }
+  const lower = idRaw.toLowerCase();
+
+  const userAcc = DB.users.find(u =>
+    (u.identifier || '').toLowerCase() === lower ||
+    (u.username || '').toLowerCase() === lower ||
+    (u.email || '').toLowerCase() === lower
+  );
+
+  const studentAcc = DB.students.find(s =>
+    (s.identifier || '').toLowerCase() === lower ||
+    (s.username || '').toLowerCase() === lower ||
+    (s.studentId || '').toLowerCase() === lower ||
+    (s.email || '').toLowerCase() === lower
+  );
+
+  const acc = userAcc || studentAcc;
+
+  if (!acc) {
+    showMsg('loginMsg', '❌ Not found! ይህ Username አልተመዘገበም። እባክዎ Admin እንዲመዘግብልዎ ያድርጉ።');
+    return;
+  }
+  if (acc.password !== pass) {
+    showMsg('loginMsg', '❌ Password ስህተት ነው።');
+    return;
+  }
+
+  if (userAcc) {
+    currentUser = {
+      id: userAcc.id,
+      username: userAcc.identifier || userAcc.username,
+      name: userAcc.name,
+      role: userAcc.role || 'instructor',
+      phone: userAcc.phone,
+      email: userAcc.email
+    };
+  } else {
+    currentUser = {
+      id: 's' + studentAcc.id,
+      studentId: studentAcc.studentId,
+      username: studentAcc.identifier || studentAcc.studentId,
+      name: studentAcc.name,
+      role: 'student',
+      phone: studentAcc.phone,
+      email: studentAcc.email
+    };
+    seedGradesForStudent(studentAcc.id);
+    save();
+  }
+
+  verifiedInstCourseId = null;
+
+  document.getElementById('loginWrap').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+  document.getElementById('uName').textContent = currentUser.name;
+  document.getElementById('uRole').textContent = currentUser.role;
+
+  if (currentUser.role === 'student') {
+    currentView = 'assessments';
+  } else if (currentUser.role === 'instructor') {
+    currentView = 'assessments';
+  } else {
+    currentView = 'reports';
+  }
+
+  buildNav();
+  render();
+}
+
+function doLogout() {
+  currentUser = null;
+  verifiedInstCourseId = null;
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('loginWrap').style.display = 'flex';
+  document.getElementById('loginPass').value = '';
+  clearMsg('loginMsg');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !currentUser) {
+    if (e.target.id === 'loginUser' || e.target.id === 'loginPass') doLogin();
+  }
+});
+
+/* =========================================================
+   NAVIGATION
+========================================================= */
+function navItems() {
+  const r = currentUser.role;
+  if (r === 'student') {
+    return [
+      { key: 'assessments', icon: '📝', label: 'Assessment (My Scores)' },
+      { key: 'reports', icon: '📄', label: 'Grade Report' }
+    ];
+  }
+  if (r === 'instructor') {
+    return [
+      { key: 'assessments', icon: '📝', label: 'Enter Course Code / Grades' },
+      { key: 'reports', icon: '📄', label: 'Course Grade Report' }
+    ];
+  }
+  return [
+    { key: 'reports', icon: '📄', label: 'Grade Report' },
+    { key: 'assessments', icon: '📝', label: 'Assessments (Admin)' },
+    { key: 'students', icon: '👨‍🎓', label: 'Students' },
+    { key: 'courses', icon: '📚', label: 'Courses' },
+    { key: 'users', icon: '👥', label: 'Users & Config' }
+  ];
+}
+function buildNav() {
+  const sel = document.getElementById('navSelect');
+  if (!sel) return;
+  const items = navItems();
+  sel.innerHTML = items.map(it =>
+    '<option value="' + it.key + '" ' + (it.key === currentView ? 'selected' : '') + '>' +
+      it.icon + ' ' + it.label +
+    '</option>'
+  ).join('');
+}
+function setView(v) {
+  currentView = v;
+  buildNav();
+  render();
+}
+
+/* =========================================================
+   RENDER ROUTER
+========================================================= */
+function render() {
+  const titles = {
+    students: 'Students', courses: 'Courses',
+    assessments: currentUser && currentUser.role === 'student'
+      ? 'My Assessment Scores'
+      : (currentUser && currentUser.role === 'admin' ? 'Assessments (Admin)' : 'Instructor — Course Code & Assessment'),
+    reports: currentUser && currentUser.role === 'instructor'
+      ? 'Instructor — Course Grade Report'
+      : 'Official Grade Report',
+    users: 'Users & Config'
+  };
+  document.getElementById('pageTitle').textContent = titles[currentView] || '';
+  document.getElementById('pageCrumb').textContent = 'Home / ' + (titles[currentView] || '');
+
+  const c = document.getElementById('content');
+  switch (currentView) {
+    case 'students':    c.innerHTML = viewStudents();    break;
+    case 'courses':     c.innerHTML = viewCourses();     break;
+    case 'assessments': c.innerHTML = viewAssessments(); break;
+    case 'reports':     c.innerHTML = viewReports();     break;
+    case 'users':       c.innerHTML = viewUsers();       break;
+  }
+}
+
+/* =========================================================
+   INSTRUCTOR COURSE CODE VERIFICATION
+========================================================= */
+function verifyInstructorCode() {
+  const inp = document.getElementById('instCodeGateInput');
+  const errBox = document.getElementById('instCodeError');
+  if (!inp || !errBox) return;
+
+  const raw = inp.value.trim();
+  if (!raw) {
+    errBox.textContent = '❌ Not found, try again! እባክዎ Course Code ያስገቡ።';
+    errBox.classList.add('show');
+    return;
+  }
+
+  const norm = normalizeCode(raw);
+  const course = DB.courses.find(c =>
+    normalizeCode(c.code) === norm ||
+    String(c.id) === norm
+  );
+
+  if (!course || (course.instructorId && +course.instructorId !== +currentUser.id)) {
+    errBox.textContent = '❌ Not found, try again!';
+    errBox.classList.add('show');
+    verifiedInstCourseId = null;
+    return;
+  }
+
+  errBox.classList.remove('show');
+  verifiedInstCourseId = course.id;
+  toast('✅ Course found: ' + course.code);
+  render();
+}
+
+function exitVerifiedCourse() {
+  verifiedInstCourseId = null;
+  render();
+}
+
+/* =========================================================
+   STUDENTS (Admin/Registrar)
+========================================================= */
+function viewStudents() {
+  let html = '<div class="panel">' +
+    '<div class="panel-head"><h3>All Students (' + DB.students.length + ')</h3>' +
+    '<div class="btn btn-primary btn-sm" role="button" data-action="add-student">+ Add Student</div></div>' +
+    '<div class="toolbar"><input id="stSearch" placeholder="🔍 Search by name or ID..." style="width:100%;max-width:260px;" oninput="filterStudents()"></div>' +
+    '<table id="stTable"><thead><tr>' +
+    '<th>ID</th><th>Student ID</th><th>Name</th><th>Major</th><th>Program</th><th>Ac.Year</th><th>Sec</th><th>Login Username</th><th>Actions</th>' +
+    '</tr></thead><tbody>';
+  DB.students.forEach(s => {
+    html += '<tr>' +
+      '<td>' + s.id + '</td>' +
+      '<td><b>' + esc(s.studentId) + '</b></td>' +
+      '<td>' + esc(s.name) + '</td>' +
+      '<td>' + esc(s.major || s.department || 'Natural Science') + '</td>' +
+      '<td>' + esc(s.program || 'Degree') + '</td>' +
+      '<td>' + esc(s.acYear || '2024/2025') + '</td>' +
+      '<td>' + esc(s.section || '9') + '</td>' +
+      '<td>' + esc(s.identifier || s.username || '—') + '</td>' +
+      '<td>' +
+        '<div class="btn btn-outline btn-sm" role="button" data-action="edit-student" data-id="' + s.id + '">Edit</div> ' +
+        '<div class="btn btn-danger btn-sm" role="button" data-action="del-student" data-id="' + s.id + '">Delete</div>' +
+      '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+  return html;
+}
+function filterStudents() {
+  const q = document.getElementById('stSearch').value.toLowerCase();
+  document.querySelectorAll('#stTable tbody tr').forEach(tr => {
+    tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+function openStudentModal(student) {
+  const s = student || {
+    studentId: '', name: '', admission: 'Regular', major: 'Natural Science',
+    program: 'Degree', acYear: '2024/2025', section: '9', year: 1, semester: 1,
+    email: '', phone: '', identifier: '', password: 'student123'
+  };
+  const body =
+    '<form>' +
+      '<div class="row-2">' +
+        '<div class="field"><label>Student ID</label><input name="studentId" value="' + esc(s.studentId) + '" required ' + (student ? 'readonly' : '') + '></div>' +
+        '<div class="field"><label>Full Name</label><input name="name" value="' + esc(s.name) + '" required></div>' +
+      '</div>' +
+      '<div class="row-2">' +
+        '<div class="field"><label>Admission Classification</label><input name="admission" value="' + esc(s.admission || 'Regular') + '"></div>' +
+        '<div class="field"><label>Major</label><input name="major" value="' + esc(s.major || 'Natural Science') + '"></div>' +
+      '</div>' +
+      '<div class="row-2">' +
+        '<div class="field"><label>Program</label><input name="program" value="' + esc(s.program || 'Degree') + '"></div>' +
+        '<div class="field"><label>Academic Year</label><input name="acYear" value="' + esc(s.acYear || '2024/2025') + '"></div>' +
+      '</div>' +
+      '<div class="row-2">' +
+        '<div class="field"><label>Section</label><input name="section" value="' + esc(s.section || '9') + '"></div>' +
+        '<div class="field"><label>Year</label><input name="year" type="number" min="1" max="6" value="' + (s.year || 1) + '"></div>' +
+      '</div>' +
+      '<div class="row-2">' +
+        '<div class="field"><label>Semester</label><input name="semester" type="number" min="1" max="2" value="' + (s.semester || 1) + '"></div>' +
+        '<div class="field"><label>Phone</label><input name="phone" value="' + esc(s.phone || '') + '"></div>' +
+      '</div>' +
+      '<div class="field"><label>Login Username (Admin registers this)</label><input name="identifier" value="' + esc(s.identifier || s.email || s.username || '') + '" required></div>' +
+      '<div class="field"><label>Password</label><input name="password" value="' + esc(s.password) + '" required></div>' +
+      '<div class="modal-foot">' +
+        '<div class="btn btn-outline" role="button" onclick="closeModal()">Cancel</div>' +
+        '<div class="btn btn-primary" role="button" onclick="submitModalForm(this)">' + (student ? 'Update' : 'Create') + '</div>' +
+      '</div>' +
+    '</form>';
+  showModal(student ? 'Edit Student' : 'Add Student', body, fd => {
+    const data = Object.fromEntries(fd.entries());
+    data.year = +data.year;
+    data.semester = +data.semester;
+    data.username = data.identifier;
+    if (student) {
+      Object.assign(DB.students.find(x => x.id === student.id), data);
+    } else {
+      if (DB.students.some(x => x.studentId === data.studentId || (x.identifier || '').toLowerCase() === data.identifier.toLowerCase())) {
+        toast('❌ Student ID or Username already exists'); return;
+      }
+      data.id = nextId(DB.students);
+      data.reportOverrides = {};
+      DB.students.push(data);
+      seedGradesForStudent(data.id);
+      DB.courses.forEach(c => {
+        if (!DB.enrollments[c.id]) DB.enrollments[c.id] = [];
+        DB.enrollments[c.id].push(data.id);
+      });
+    }
+    save(); closeModal(); render();
+    toast(student ? '✅ Student updated' : '✅ Student added');
+  });
+}
+
+/* =========================================================
+   COURSES (Admin Only)
+========================================================= */
+function viewCourses() {
+  let html = '<div class="panel">' +
+    '<div class="panel-head"><h3>Courses (' + DB.courses.length + ')</h3>' +
+    '<div class="btn btn-primary btn-sm" role="button" data-action="add-course">+ Add Course</div>' +
+    '</div>' +
+    '<table><thead><tr>' +
+    '<th>ID</th><th>Code</th><th>Title</th><th>Credit</th><th>Enrolled</th>' +
+    '<th>Status</th><th>Actions</th>' +
+    '</tr></thead><tbody>';
+  DB.courses.forEach(c => {
+    const enrolledCount = getEnrolledStudents(c.id).length;
+    const statusBadge = c.status === 'submitted'
+      ? '<span class="badge badge-sub">✅ Submitted</span>'
+      : '<span class="badge badge-lock">⏳ Open</span>';
+    html += '<tr>' +
+      '<td>#' + c.id + '</td>' +
+      '<td><b>' + esc(c.code) + '</b></td>' +
+      '<td>' + esc(c.title) + '</td>' +
+      '<td>' + c.creditHour + '</td>' +
+      '<td>' + enrolledCount + ' student(s)</td>' +
+      '<td>' + statusBadge + '</td>' +
+      '<td>' +
+        '<div class="btn btn-outline btn-sm" role="button" data-action="edit-course" data-id="' + c.id + '">Edit / Students</div> ' +
+        '<div class="btn btn-danger btn-sm" role="button" data-action="del-course" data-id="' + c.id + '">Delete</div> ' +
+        '<div class="btn btn-primary btn-sm" role="button" data-action="open-course-assess" data-id="' + c.id + '">Open Assessment</div>' +
+      '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+  return html;
+}
+
+function openCourseModal(course) {
+  const c = course || {
+    code: '', title: '', creditHour: 5, semester: 1, year: 1,
+    instructorId: 3, gradeMode: 'scale4', passMark: 50, status: 'draft'
+  };
+  const instructors = DB.users.filter(u => u.role === 'instructor');
+  const enrolledIds = course ? getEnrolledStudents(course.id).map(s => s.id) : DB.students.map(s => s.id);
+
+  const studentChecks = DB.students.map(st =>
+    '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin-bottom:4px;">' +
+      '<input type="checkbox" name="enrolledStudents" value="' + st.id + '" ' +
+        (enrolledIds.includes(st.id) ? 'checked' : '') + ' style="width:auto;">' +
+      esc(st.studentId) + ' — ' + esc(st.name) +
+    '</label>'
+  ).join('');
+
+  const body =
+    '<form>' +
+      '<div class="row-2">' +
+        '<div class="field"><label>Course Code</label><input name="code" value="' + esc(c.code) + '" placeholder="e.g. Math 1011" required></div>' +
+        '<div class="field"><label>Credit Hour</label><input name="creditHour" type="number" min="0" max="10" value="' + c.creditHour + '" required></div>' +
+      '</div>' +
+      '<div class="field"><label>Course Title</label><input name="title" value="' + esc(c.title) + '" required></div>' +
+      '<div class="row-2">' +
+        '<div class="field"><label>Semester</label><input name="semester" type="number" min="1" max="2" value="' + c.semester + '" required></div>' +
+        '<div class="field"><label>Year</label><input name="year" type="number" min="1" max="6" value="' + c.year + '" required></div>' +
+      '</div>' +
+      '<div class="field"><label>Grading Mode</label>' +
+        '<select name="gradeMode">' +
+          '<option value="scale4" ' + (c.gradeMode === 'scale4' ? 'selected' : '') + '>0–4 Number Grade (DTU Scale)</option>' +
+          '<option value="passfail" ' + (c.gradeMode === 'passfail' ? 'selected' : '') + '>Pass / Fail (P / F, Credit 0)</option>' +
+        '</select></div>' +
+      '<div class="field"><label>Assigned Instructor</label><select name="instructorId">' +
+        instructors.map(u => '<option value="' + u.id + '" ' + (u.id === c.instructorId ? 'selected' : '') + '>' + esc(u.name) + '</option>').join('') +
+      '</select></div>' +
+      '<div class="field"><label>Students Taking This Course</label>' +
+        '<div style="max-height:130px;overflow:auto;border:1px solid #d0d5dd;border-radius:8px;padding:8px;background:#f9fbff;">' +
+        (studentChecks || '<span style="font-size:12px;color:#888;">No students registered yet.</span>') +
+        '</div></div>' +
+      '<div class="modal-foot">' +
+        '<div class="btn btn-outline" role="button" onclick="closeModal()">Cancel</div>' +
+        '<div class="btn btn-primary" role="button" onclick="submitModalForm(this)">' + (course ? 'Update' : 'Create') + '</div>' +
+      '</div>' +
+    '</form>';
+  showModal(course ? 'Edit Course & Enrolled Students' : 'Add Course', body, fd => {
+    const data = Object.fromEntries(fd.entries());
+    data.creditHour = +data.creditHour;
+    data.semester = +data.semester;
+    data.year = +data.year;
+    data.instructorId = +data.instructorId;
+
+    const chosenIds = fd.getAll('enrolledStudents').map(x => +x);
+
+    if (course) {
+      Object.assign(DB.courses.find(x => x.id === course.id), data);
+      setEnrollment(course.id, chosenIds);
+    } else {
+      if (DB.courses.some(x => normalizeCode(x.code) === normalizeCode(data.code))) {
+        toast('❌ Course code exists'); return;
+      }
+      data.id = nextId(DB.courses);
+      data.status = 'draft';
+      DB.courses.push(data);
+      setEnrollment(data.id, chosenIds);
+      chosenIds.forEach(sid => seedGradeForStudentCourse(sid, data.id));
+    }
+    save(); closeModal(); render();
+    toast(course ? '✅ Course updated' : '✅ Course added');
+  });
+}
+
+function seedGradeForStudentCourse(studentId, courseId) {
+  const existing = DB.grades.find(g => g.studentId === studentId && g.courseId === courseId);
+  if (existing) return;
+  DB.grades.push({
+    id: nextId(DB.grades),
+    studentId, courseId,
+    quiz: 0, mid: 0, ass: 0, fin: 0, total100: 0,
+    numberGrade: 0, letterGrade: 'F', gradePoint: 0,
+    status: 'draft'
+  });
+}
+
+/* =========================================================
+   ASSESSMENTS PAGE
+========================================================= */
+function viewAssessments() {
+  if (currentUser.role === 'student') return viewStudentAssessments();
+  if (currentUser.role === 'instructor') return viewInstructorAssessments();
+  return viewAdminAssessments();
+}
+
+/* ---- STUDENT ASSESSMENT VIEW ---- */
+function viewStudentAssessments() {
+  const st = DB.students.find(s => s.studentId === currentUser.studentId);
+  if (!st) return '<div class="panel"><div class="empty">Student not found.</div></div>';
+
+  let html = '<div class="panel">' +
+    '<div class="panel-head"><h3>📝 My Assessment Scores</h3></div>' +
+    '<div style="font-size:12.5px;color:#555;margin-bottom:10px;">' +
+      'የሚሰጡ ውጤቶች እዚህ ይታያሉ። መምህሩ Submit to Admin ሲያደርግ ውጤቱ ተቆልፎ በGrade Report ውስጥ ይታያል።' +
+    '</div>';
+
+  const enrolledCourses = DB.courses.filter(c => getEnrolledStudents(c.id).some(s => s.id === st.id));
+
+  if (!enrolledCourses.length) {
+    html += '<div class="empty">No courses enrolled.</div>';
+  } else {
+    enrolledCourses.forEach(c => {
+      const g = DB.grades.find(x => x.studentId === st.id && x.courseId === c.id);
+      const quiz = g ? (g.quiz || 0) : 0;
+      const mid  = g ? (g.mid || 0) : 0;
+      const ass  = g ? (g.ass || 0) : 0;
+      const fin  = g ? (g.fin || 0) : 0;
+      const total = g ? (g.total100 != null ? g.total100 : calcAssessTotal(quiz, mid, ass, fin)) : 0;
+      const statusBadge = c.status === 'submitted'
+        ? '<span class="badge badge-sub">✅ Submitted to Admin (Final)</span>'
+        : '<span class="badge badge-lock">⏳ In Progress</span>';
+
+      html += '<div class="assess-wrap" style="margin-bottom:20px;">' +
+        '<div class="assess-course-title">' + esc(c.title) + ' (' + esc(c.code) + ' / ID #' + c.id + ')</div>' +
+        '<div style="text-align:center;margin-bottom:6px;">' + statusBadge + '</div>' +
+        '<table class="assess-table">' +
+          '<colgroup>' +
+            '<col style="width:16%;"><col style="width:19%;">' +
+            '<col style="width:13%;"><col style="width:13%;">' +
+            '<col style="width:13%;"><col style="width:13%;">' +
+            '<col style="width:13%;">' +
+          '</colgroup>' +
+          '<thead><tr>' +
+            '<th class="id-col">ID</th>' +
+            '<th class="name-col">name</th>' +
+            '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">quez(10%)</span></div></th>' +
+            '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">midd(20%)</span></div></th>' +
+            '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">ass(20%)</span></div></th>' +
+            '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">fin(50%)</span></div></th>' +
+            '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">tital(100%)</span></div></th>' +
+          '</tr></thead>' +
+          '<tbody>' +
+            '<tr>' +
+              '<td class="st-id">' + esc(st.studentId) + '</td>' +
+              '<td class="st-name">' + esc(st.name) + '</td>' +
+              '<td>' + fmtNum(quiz) + '</td>' +
+              '<td>' + fmtNum(mid) + '</td>' +
+              '<td>' + fmtNum(ass) + '</td>' +
+              '<td>' + fmtNum(fin) + '</td>' +
+              '<td class="total-cell">' + fmtNum(total) + '</td>' +
+            '</tr>' +
+          '</tbody>' +
+        '</table>' +
+      '</div>';
+    });
+  }
+
+  html += '</div>';
+  return html;
+}
+
+/* ---- INSTRUCTOR ASSESSMENT VIEW (Course Code Gate) ---- */
+function viewInstructorAssessments() {
+  if (!verifiedInstCourseId) {
+    return '<div class="panel">' +
+      '<div class="code-gate">' +
+        '<div class="gate-icon">🔑</div>' +
+        '<h3>Enter Course Code</h3>' +
+        '<p>አድሚኑ የመዘገበውንና ለእርስዎ የመደበውን <b>Course Code</b> ያስገቡ።<br>ካልተመዘገበ ወይም ካልተመደበ <b>Not found, try again!</b> ይላል።</p>' +
+        '<input id="instCodeGateInput" placeholder="e.g. SpSc 1011 / Psch 1011 / Math 1011" autocomplete="off" onkeydown="if(event.key===\'Enter\') verifyInstructorCode()">' +
+        '<div id="instCodeError" class="error-text">❌ Not found, try again!</div>' +
+        '<div class="btn btn-primary btn-block" role="button" onclick="verifyInstructorCode()">Verify Course Code</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  const course = DB.courses.find(c => c.id === verifiedInstCourseId);
+  if (!course) {
+    verifiedInstCourseId = null;
+    return viewInstructorAssessments();
+  }
+
+  const enrolledStudents = getEnrolledStudents(course.id);
+  const locked = (course.status === 'submitted');
+
+  let html = '<div class="panel">' +
+    '<div class="panel-head">' +
+      '<h3>Instructor — Assessment Entry</h3>' +
+      '<div class="btn btn-outline btn-sm" role="button" onclick="exitVerifiedCourse()">🔄 Change Course Code</div>' +
+    '</div>';
+
+  if (locked) {
+    html += '<div class="lock-note">🔒 ይህ ኮርስ ወደ Admin ተልኳል (Submitted)! Instructor ማስተካከል አይችልም። ውጤቱን በCourse Grade Report ማየት ይችላሉ።</div>';
+  } else {
+    html += '<div style="font-size:12px;color:#555;margin-bottom:8px;">' +
+      'የዚህን ኮርስ የሚወስዱ ተማሪዎች ብቻ ናቸው የሚታዩት። ውጤት ሞልተው <b>Save</b> ያድርጉ፤ ሲጨርሱ <b>Submit to Admin</b> ይጫኑ።' +
+    '</div>';
+  }
+
+  html += '<div class="assess-wrap">' +
+    '<div class="assess-course-title">' + esc(course.title) + ' (' + esc(course.code) + ' / ID #' + course.id + ')</div>' +
+    '<table class="assess-table">' +
+      '<colgroup>' +
+        '<col style="width:16%;"><col style="width:19%;">' +
+        '<col style="width:11%;"><col style="width:11%;">' +
+        '<col style="width:11%;"><col style="width:11%;">' +
+        '<col style="width:12%;">' +
+        (locked ? '' : '<col style="width:9%;">') +
+      '</colgroup>' +
+      '<thead><tr>' +
+        '<th class="id-col">ID</th>' +
+        '<th class="name-col">name</th>' +
+        '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">quez(10%)</span></div></th>' +
+        '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">midd(20%)</span></div></th>' +
+        '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">ass(20%)</span></div></th>' +
+        '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">fin(50%)</span></div></th>' +
+        '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">tital(100%)</span></div></th>' +
+        (locked ? '' : '<th class="id-col" style="font-size:11px;">Save</th>') +
+      '</tr></thead><tbody>';
+
+  if (!enrolledStudents.length) {
+    html += '<tr><td colspan="8" class="empty">No students enrolled in this course.</td></tr>';
+  } else {
+    enrolledStudents.forEach(st => {
+      const g = DB.grades.find(x => x.studentId === st.id && x.courseId === course.id) ||
+                { quiz:0, mid:0, ass:0, fin:0, total100:0 };
+      const quiz = g.quiz || 0;
+      const mid  = g.mid || 0;
+      const ass  = g.ass || 0;
+      const fin  = g.fin || 0;
+      const total = g.total100 != null ? g.total100 : calcAssessTotal(quiz, mid, ass, fin);
+      const dis = locked ? 'disabled' : '';
+
+      html += '<tr>' +
+        '<td class="st-id">' + esc(st.studentId) + '</td>' +
+        '<td class="st-name">' + esc(st.name) + '</td>' +
+        '<td><input type="number" step="0.25" min="0" max="10" class="assess-input" ' +
+          'id="aq_' + st.id + '" value="' + (quiz !== 0 ? quiz : '') + '" placeholder="0-10" ' + dis +
+          ' oninput="onAssessInput(' + st.id + ',' + course.id + ')"></td>' +
+        '<td><input type="number" step="0.25" min="0" max="20" class="assess-input" ' +
+          'id="am_' + st.id + '" value="' + (mid !== 0 ? mid : '') + '" placeholder="0-20" ' + dis +
+          ' oninput="onAssessInput(' + st.id + ',' + course.id + ')"></td>' +
+        '<td><input type="number" step="0.25" min="0" max="20" class="assess-input" ' +
+          'id="aa_' + st.id + '" value="' + (ass !== 0 ? ass : '') + '" placeholder="0-20" ' + dis +
+          ' oninput="onAssessInput(' + st.id + ',' + course.id + ')"></td>' +
+        '<td><input type="number" step="0.25" min="0" max="50" class="assess-input" ' +
+          'id="af_' + st.id + '" value="' + (fin !== 0 ? fin : '') + '" placeholder="0-50" ' + dis +
+          ' oninput="onAssessInput(' + st.id + ',' + course.id + ')"></td>' +
+        '<td class="total-cell" id="at_' + st.id + '">' + fmtNum(total) + '</td>' +
+        (locked ? '' :
+          '<td class="action-cell"><div class="btn btn-success btn-sm" style="padding:5px 7px;" role="button" onclick="saveStudentAssess(' + st.id + ',' + course.id + ')">💾</div></td>') +
+        '</tr>';
+    });
+  }
+
+  html += '</tbody></table></div>';
+
+  html += '<div class="assess-legend">' +
+    '<b>ማስታወሻ:</b> Quiz 0-10, Mid 0-20, Ass 0-20, Fin 0-50 በክፍሉ ሚዛን ይሙሉ፤ Total(100%) በራሱ ይሰላል።' +
+  '</div>';
+
+  if (!locked) {
+    html += '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">' +
+      '<div class="btn btn-outline" role="button" onclick="saveAllAssess(' + course.id + ')">💾 Save All Students</div>' +
+      '<div class="btn btn-primary" role="button" onclick="submitAssessToAdmin(' + course.id + ')">📤 Submit to Admin (Lock)</div>' +
+      '</div>';
+  } else {
+    html += '<div style="margin-top:14px;text-align:right;">' +
+      '<div class="btn btn-primary" role="button" onclick="setView(\'reports\')">📄 View Course Grade Report</div>' +
+      '</div>';
+  }
+
+  html += '</div>';
+  return html;
+}
+
+/* ---- ADMIN ASSESSMENT VIEW ---- */
+function viewAdminAssessments() {
+  if (!selectedAdminAssessCourseId && DB.courses.length) {
+    selectedAdminAssessCourseId = DB.courses[0].id;
+  }
+  let html = '<div class="panel">' +
+    '<div class="panel-head">' +
+      '<h3>Admin — All Course Assessments</h3>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        '<select id="assessCourseSel" onchange="changeAdminAssessCourse(this.value)" style="padding:7px 10px;border:1px solid #d0d5dd;border-radius:8px;font-size:13px;font-weight:600;">' +
+          DB.courses.map(c =>
+            '<option value="' + c.id + '" ' + (c.id === selectedAdminAssessCourseId ? 'selected' : '') + '>' +
+              '#' + c.id + ' — ' + esc(c.title) + ' (' + esc(c.code) + ')</option>'
+          ).join('') +
+        '</select>' +
+      '</div>' +
+    '</div>' +
+    '<div id="assessTableArea"></div>' +
+  '</div>';
+
+  setTimeout(renderAdminAssessTable, 0);
+  return html;
+}
+
+function changeAdminAssessCourse(val) {
+  selectedAdminAssessCourseId = +val;
+  renderAdminAssessTable();
+}
+
+function renderAdminAssessTable() {
+  const area = document.getElementById('assessTableArea');
+  if (!area) return;
+  const courseId = selectedAdminAssessCourseId || (DB.courses[0] && DB.courses[0].id);
+  const course = DB.courses.find(c => c.id === courseId);
+  if (!course) { area.innerHTML = '<div class="empty">No course selected.</div>'; return; }
+
+  const enrolledStudents = getEnrolledStudents(course.id);
+  enrolledStudents.forEach(st => seedGradeForStudentCourse(st.id, course.id));
+
+  const isSubmitted = course.status === 'submitted';
+
+  let html = '';
+  if (isSubmitted) {
+    html += '<div class="submitted-note">✅ Submitted to Admin — Admin ብቻ ማስተካከል ይችላል።</div>';
+  } else {
+    html += '<div style="font-size:12px;color:#555;margin-bottom:8px;">' +
+      'የዚህን ኮርስ የሚወስዱ ተማሪዎች ብቻ ይታያሉ።' +
+    '</div>';
+  }
+
+  html += '<div class="assess-wrap">' +
+    '<div class="assess-course-title">' + esc(course.title) + ' (' + esc(course.code) + ' / ID #' + course.id + ')</div>' +
+    '<table class="assess-table">' +
+      '<colgroup>' +
+        '<col style="width:16%;"><col style="width:19%;">' +
+        '<col style="width:11%;"><col style="width:11%;">' +
+        '<col style="width:11%;"><col style="width:11%;">' +
+        '<col style="width:12%;"><col style="width:9%;">' +
+      '</colgroup>' +
+      '<thead><tr>' +
+        '<th class="id-col">ID</th>' +
+        '<th class="name-col">name</th>' +
+        '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">quez(10%)</span></div></th>' +
+        '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">midd(20%)</span></div></th>' +
+        '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">ass(20%)</span></div></th>' +
+        '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">fin(50%)</span></div></th>' +
+        '<th class="rot-th"><div class="rot-wrap"><span class="rot-txt">tital(100%)</span></div></th>' +
+        '<th class="id-col" style="font-size:11px;">Save</th>' +
+      '</tr></thead><tbody>';
+
+  if (!enrolledStudents.length) {
+    html += '<tr><td colspan="8" class="empty">No students enrolled in this course.</td></tr>';
+  } else {
+    enrolledStudents.forEach(st => {
+      const g = DB.grades.find(x => x.studentId === st.id && x.courseId === course.id) ||
+                { quiz:0, mid:0, ass:0, fin:0, total100:0 };
+      const quiz = g.quiz || 0;
+      const mid  = g.mid || 0;
+      const ass  = g.ass || 0;
+      const fin  = g.fin || 0;
+      const total = g.total100 != null ? g.total100 : calcAssessTotal(quiz, mid, ass, fin);
+
+      html += '<tr>' +
+        '<td class="st-id">' + esc(st.studentId) + '</td>' +
+        '<td class="st-name">' + esc(st.name) + '</td>' +
+        '<td><input type="number" step="0.25" min="0" max="10" class="assess-input" ' +
+          'id="aq_' + st.id + '" value="' + (quiz !== 0 ? quiz : '') + '" placeholder="0-10" ' +
+          ' oninput="onAssessInput(' + st.id + ',' + course.id + ')"></td>' +
+        '<td><input type="number" step="0.25" min="0" max="20" class="assess-input" ' +
+          'id="am_' + st.id + '" value="' + (mid !== 0 ? mid : '') + '" placeholder="0-20" ' +
+          ' oninput="onAssessInput(' + st.id + ',' + course.id + ')"></td>' +
+        '<td><input type="number" step="0.25" min="0" max="20" class="assess-input" ' +
+          'id="aa_' + st.id + '" value="' + (ass !== 0 ? ass : '') + '" placeholder="0-20" ' +
+          ' oninput="onAssessInput(' + st.id + ',' + course.id + ')"></td>' +
+        '<td><input type="number" step="0.25" min="0" max="50" class="assess-input" ' +
+          'id="af_' + st.id + '" value="' + (fin !== 0 ? fin : '') + '" placeholder="0-50" ' +
+          ' oninput="onAssessInput(' + st.id + ',' + course.id + ')"></td>' +
+        '<td class="total-cell" id="at_' + st.id + '">' + fmtNum(total) + '</td>' +
+        '<td class="action-cell"><div class="btn btn-success btn-sm" style="padding:5px 7px;" role="button" onclick="saveStudentAssess(' + st.id + ',' + course.id + ')">💾</div></td>' +
+        '</tr>';
+    });
+  }
+
+  html += '</tbody></table></div>';
+
+  html += '<div class="assess-legend">' +
+    '<b>ማስታወሻ:</b> Quiz 0-10, Mid 0-20, Ass 0-20, Fin 0-50 በክፍሉ ሚዛን ይሙሉ፤ Total(100%) በራሱ ይሰላል።' +
+  '</div>';
+
+  html += '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">' +
+    '<div class="btn btn-outline" role="button" onclick="saveAllAssess(' + course.id + ')">💾 Save All Students</div>' +
+    (isSubmitted
+      ? '<div class="btn btn-outline" role="button" onclick="unlockAssessCourse(' + course.id + ')">🔓 Unlock for Instructor</div>'
+      : '') +
+    '</div>';
+
+  area.innerHTML = html;
+}
+
+function readAssessInputs(studentId, courseId) {
+  const qEl = document.getElementById('aq_' + studentId);
+  const mEl = document.getElementById('am_' + studentId);
+  const aEl = document.getElementById('aa_' + studentId);
+  const fEl = document.getElementById('af_' + studentId);
+  const q = qEl && qEl.value !== '' ? Number(qEl.value) : 0;
+  const m = mEl && mEl.value !== '' ? Number(mEl.value) : 0;
+  const a = aEl && aEl.value !== '' ? Number(aEl.value) : 0;
+  const f = fEl && fEl.value !== '' ? Number(fEl.value) : 0;
+  return { q, m, a, f, total: calcAssessTotal(q, m, a, f) };
+}
+
+function onAssessInput(studentId, courseId) {
+  const { total } = readAssessInputs(studentId, courseId);
+  const cell = document.getElementById('at_' + studentId);
+  if (cell) cell.textContent = fmtNum(total);
+}
+
+function applyAssessToGradeRow(studentId, courseId, vals) {
+  const course = DB.courses.find(c => c.id === courseId);
+  if (!course) return;
+  let g = DB.grades.find(x => x.studentId === studentId && x.courseId === courseId);
+  if (!g) {
+    seedGradeForStudentCourse(studentId, courseId);
+    g = DB.grades.find(x => x.studentId === studentId && x.courseId === courseId);
+  }
+  g.quiz = vals.q;
+  g.mid  = vals.m;
+  g.ass  = vals.a;
+  g.fin  = vals.f;
+  g.total100 = vals.total;
+
+  if (course.gradeMode === 'passfail') {
+    g.numberGrade = 0;
+    g.letterGrade = vals.total >= (course.passMark || 50) ? 'P' : 'F';
+    g.gradePoint = 0;
+  } else {
+    const ng = score100ToScale4(vals.total);
+    const lg = scale4ToLetter(ng);
+    g.numberGrade = ng;
+    g.letterGrade = lg;
+    g.gradePoint = +(ng * (course.creditHour || 0)).toFixed(2);
+  }
+  clearReportRowOverrides(studentId);
+}
+
+function clearReportRowOverrides(studentId) {
+  const st = DB.students.find(s => s.id === studentId);
+  if (st && st.reportOverrides) {
+    Object.keys(st.reportOverrides).forEach(k => {
+      if (k.startsWith('row_') || k.startsWith('val_total') || k.startsWith('val_sem_') || k.startsWith('val_cum_')) {
+        delete st.reportOverrides[k];
+      }
+    });
+  }
+}
+
+function saveStudentAssess(studentId, courseId) {
+  const course = DB.courses.find(c => c.id === courseId);
+  if (!course) return;
+  if (course.status === 'submitted' && currentUser.role === 'instructor') {
+    toast('🔒 ወደ Admin ተልኳል! Instructor ማስተካከል አይችልም።');
+    return;
+  }
+  const vals = readAssessInputs(studentId, courseId);
+  applyAssessToGradeRow(studentId, courseId, vals);
+  const g = DB.grades.find(x => x.studentId === studentId && x.courseId === courseId);
+  if (g && course.status !== 'submitted') g.status = 'saved';
+  save();
+  const cell = document.getElementById('at_' + studentId);
+  if (cell) cell.textContent = fmtNum(vals.total);
+  toast('✅ Saved! Total: ' + fmtNum(vals.total));
+}
+
+function saveAllAssess(courseId) {
+  const course = DB.courses.find(c => c.id === courseId);
+  if (!course) return;
+  if (course.status === 'submitted' && currentUser.role === 'instructor') {
+    toast('🔒 Locked'); return;
+  }
+  const enrolled = getEnrolledStudents(courseId);
+  enrolled.forEach(st => {
+    const vals = readAssessInputs(st.id, courseId);
+    applyAssessToGradeRow(st.id, courseId, vals);
+    const g = DB.grades.find(x => x.studentId === st.id && x.courseId === courseId);
+    if (g && course.status !== 'submitted') g.status = 'saved';
+  });
+  save();
+  if (currentUser.role === 'instructor') render();
+  else renderAdminAssessTable();
+  toast('✅ የተማሪዎች ውጤቶች በሙሉ ተቀምጠዋል!');
+}
+
+function submitAssessToAdmin(courseId) {
+  const course = DB.courses.find(c => c.id === courseId);
+  if (!course) return;
+  const enrolled = getEnrolledStudents(courseId);
+  enrolled.forEach(st => {
+    const vals = readAssessInputs(st.id, courseId);
+    applyAssessToGradeRow(st.id, courseId, vals);
+  });
+  course.status = 'submitted';
+  course.submittedAt = new Date().toLocaleString();
+  DB.grades.forEach(g => {
+    if (g.courseId === courseId) g.status = 'submitted';
+  });
+  save();
+
+  // When Instructor submits -> Send to Admin AND go directly to Instructor's Green Grade Report
+  if (currentUser.role === 'instructor') {
+    verifiedInstCourseId = courseId;
+    currentView = 'reports';
+    buildNav();
+    render();
+    toast('📤 ውጤቱ ወደ Admin ተልኳል! የCourse Grade Report ገጽዎ ተከፍቷል።');
+  } else {
+    render();
+    toast('📤 ውጤቱ ተልኳል!');
+  }
+}
+
+function unlockAssessCourse(courseId) {
+  const course = DB.courses.find(c => c.id === courseId);
+  if (!course) return;
+  course.status = 'draft';
+  save();
+  renderAdminAssessTable();
+  toast('🔓 ለInstructor ተከፍቷል');
+}
+
+/* =========================================================
+   OFFICIAL DTU GRADE REPORT (Admin & Student)
+========================================================= */
+function edAttr(student, key, fallback, isAdmin) {
+  if (!student.reportOverrides) student.reportOverrides = {};
+  const val = (student.reportOverrides[key] !== undefined)
+    ? student.reportOverrides[key]
+    : String(fallback == null ? '' : fallback);
+
+  if (!isAdmin) {
+    return esc(val);
+  }
+  return '<span class="admin-editable" contenteditable="true" ' +
+    'data-sid="' + student.id + '" data-key="' + esc(key) + '" ' +
+    'oninput="onInlineEdit(this)" onblur="onInlineEdit(this)">' + esc(val) + '</span>';
+}
+
+function onInlineEdit(el) {
+  const sid = +el.dataset.sid;
+  const key = el.dataset.key;
+  const st = DB.students.find(s => s.id === sid);
+  if (!st) return;
+  if (!st.reportOverrides) st.reportOverrides = {};
+  st.reportOverrides[key] = el.innerText.replace(/\n/g, ' ').trim();
+  save();
+}
+
+/* =========================================================
+   INSTRUCTOR GREEN SUBMITTED GRADE REPORT (Matches latest image)
+========================================================= */
+function viewInstructorReports() {
+  if (!verifiedInstCourseId) {
+    return '<div class="panel">' +
+      '<div class="code-gate">' +
+        '<div class="gate-icon">📄</div>' +
+        '<h3>Enter Course Code for Report</h3>' +
+        '<p>የዚህን ኮርስ ውጤት በ<b>Course Grade Report</b> ለማየት <b>Course Code</b> ያስገቡ።</p>' +
+        '<input id="instCodeGateInput" placeholder="e.g. SpSc 1011" autocomplete="off" onkeydown="if(event.key===\'Enter\') verifyInstructorCode()">' +
+        '<div id="instCodeError" class="error-text">❌ Not found, try again!</div>' +
+        '<div class="btn btn-primary btn-block" role="button" onclick="verifyInstructorCode()">Verify & View Report</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  const course = DB.courses.find(c => c.id === verifiedInstCourseId);
+  if (!course) {
+    verifiedInstCourseId = null;
+    return viewInstructorReports();
+  }
+
+  const enrolled = getEnrolledStudents(course.id);
+  const isSubmitted = course.status === 'submitted';
+
+  let html = '<div class="panel">' +
+    '<div class="panel-head">' +
+      '<h3>Course Grade Report — ' + esc(course.code) + '</h3>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        '<div class="btn btn-outline btn-sm" role="button" onclick="exitVerifiedCourse()">🔄 Change Course Code</div>' +
+        '<div class="btn btn-primary btn-sm" role="button" onclick="window.print()">🖨️ Print</div>' +
+      '</div>' +
+    '</div>';
+
+  if (!isSubmitted) {
+    html += '<div class="lock-note">⏳ ውጤቱ ገና አልተላከም! መጀመሪያ በ<b>Assessment Entry</b> ውጤቱን ሞልተው <b>Submit to Admin</b> ያድርጉ። ከSubmit በኋላ የተዘጋጀው አረንጓዴ ሪፖርት እዚህ ይታያል።</div>' +
+      '<div style="text-align:center;margin-top:10px;">' +
+        '<div class="btn btn-primary" role="button" onclick="setView(\'assessments\')">📝 Go to Assessment Entry</div>' +
+      '</div>' +
+      '</div>';
+    return html;
+  }
+
+  // Submitted -> Render EXACT GREEN TABLE from uploaded image
+  const courseIdDisplay = course.id + ' (' + course.code + ')';
+  const statusLabelHeader = 'status(fiel /pass)';
+
+  html += '<div class="submitted-note no-print">✅ Submitted to Admin! ከዚህ በኋላ ማስተካከል አይቻልም (Locked)።</div>';
+
+  html += '<div class="green-report-wrap">' +
+    '<div class="green-report-top">' +
+      '<div class="cn">' + esc(course.title) + '</div>' +
+      '<div class="cid">' + esc(courseIdDisplay) + '</div>' +
+    '</div>' +
+    '<table class="green-table">' +
+      '<colgroup>' +
+        '<col style="width:19%;">' +
+        '<col style="width:13%;">' +
+        '<col style="width:9%;">' +
+        '<col style="width:14%;">' +
+        '<col style="width:13%;">' +
+        '<col style="width:13%;">' +
+        '<col style="width:19%;">' +
+      '</colgroup>' +
+      '<thead><tr>' +
+        '<th>name</th>' +
+        '<th>ID</th>' +
+        '<th>creidt</th>' +
+        '<th>number<br>grade</th>' +
+        '<th>latter<br>grade</th>' +
+        '<th>grade<br>point</th>' +
+        '<th>' + statusLabelHeader + '</th>' +
+      '</tr></thead>' +
+      '<tbody>';
+
+  if (!enrolled.length) {
+    html += '<tr><td colspan="7" class="ctr empty">No students enrolled in this course.</td></tr>';
+  } else {
+    enrolled.forEach(st => {
+      const g = DB.grades.find(x => x.studentId === st.id && x.courseId === course.id) ||
+                { numberGrade: 0, letterGrade: 'F', gradePoint: 0, total100: 0 };
+      const isPF = course.gradeMode === 'passfail' || g.letterGrade === 'P';
+      const total100 = g.total100 != null ? g.total100 : calcAssessTotal(g.quiz, g.mid, g.ass, g.fin);
+      const isPass = isPF
+        ? (g.letterGrade === 'P' || total100 >= (course.passMark || 50))
+        : (g.numberGrade >= 1.5 || total100 >= 50);
+
+      const numGradeTxt = isPF ? '-' : fmtNum(g.numberGrade);
+      const letterTxt = g.letterGrade || (isPass ? 'P' : 'F');
+      const gpTxt = isPF ? '0' : fmtNum(g.gradePoint);
+      const statusTxt = isPass ? 'Pass' : 'Fail';
+
+      html += '<tr>' +
+        '<td class="name-cell">' + esc(st.name) + '</td>' +
+        '<td class="id-cell">' + esc(st.studentId) + '</td>' +
+        '<td class="ctr">' + course.creditHour + '</td>' +
+        '<td class="ctr">' + numGradeTxt + '</td>' +
+        '<td class="ctr">' + esc(letterTxt) + '</td>' +
+        '<td class="ctr">' + gpTxt + '</td>' +
+        '<td class="ctr ' + (isPass ? 'status-pass' : 'status-fail') + '">' + statusTxt + '</td>' +
+        '</tr>';
+    });
+  }
+
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+/* ---- ADMIN & STUDENT OFFICIAL REPORT ---- */
+function viewReports() {
+  if (currentUser.role === 'instructor') {
+    return viewInstructorReports();
+  }
+
+  const isStudent = currentUser.role === 'student';
+  const isAdmin = currentUser.role === 'admin';
+
+  let html = '<div class="panel" style="padding:10px 8px;background:#fff;">';
+
+  if (isAdmin) {
+    html += '<div class="admin-banner no-print">' +
+      '<span>✏️ <b>Admin Inline Edit Mode:</b> በሪፖርቱ ላይ ያለውን ማንኛውንም ፅሁፍ አንድ ባንድ ተጭነው ማስተካከል ይችላሉ።</span>' +
+      '<div class="btn btn-primary btn-sm" role="button" onclick="window.print()">🖨️ Print / PDF</div>' +
+    '</div>';
+  } else if (!isStudent) {
+    html += '<div class="admin-banner no-print" style="background:#f7f9fc;border-color:#d0d5dd;color:#444;">' +
+      '<span>📄 Official Debre Tabor University Grade Report</span>' +
+      '<div class="btn btn-primary btn-sm" role="button" onclick="window.print()">🖨️ Print / PDF</div>' +
+    '</div>';
+  }
+
+  if (isStudent) {
+    const st = DB.students.find(s => s.studentId === currentUser.studentId);
+    html += '<div class="dtu-wrapper">' + renderDTUReport(st, false) + '</div>';
+  } else {
+    html += '<div class="toolbar no-print">' +
+      '<select id="rptStudent" onchange="renderReportCard()" style="flex:1;min-width:170px;">' +
+      '<option value="">— Select Student —</option>' +
+      DB.students.map(s =>
+        '<option value="' + s.id + '">' + esc(s.studentId) + ' — ' + esc(s.name) + '</option>'
+      ).join('') +
+      '</select>' +
+      '<div class="btn btn-primary btn-sm" role="button" onclick="renderReportCard()">Generate Report</div>' +
+      (isAdmin ? '<div class="btn btn-outline btn-sm" role="button" onclick="resetStudentOverrides()">↺ Reset to Default</div>' : '') +
+      '</div>' +
+      '<div id="reportArea" class="dtu-wrapper"></div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function resetStudentOverrides() {
+  const sel = document.getElementById('rptStudent');
+  const sid = +sel.value;
+  const st = DB.students.find(s => s.id === sid);
+  if (!st) { toast('Select a student first'); return; }
+  if (!confirm('Reset all custom text overrides for this student?')) return;
+  st.reportOverrides = {};
+  save();
+  renderReportCard();
+  toast('↺ Reset to default text');
+}
+
+function renderReportCard() {
+  const sel = document.getElementById('rptStudent');
+  if (!sel) return;
+  const sid = +sel.value;
+  const area = document.getElementById('reportArea');
+  if (!sid) { area.innerHTML = '<div class="empty">Select a student.</div>'; return; }
+  const student = DB.students.find(s => s.id === sid);
+  area.innerHTML = renderDTUReport(student, currentUser.role === 'admin');
+}
+
+function renderDTUReport(student, isAdmin) {
+  if (!student) return '<div class="empty">Student not found.</div>';
+  if (!student.reportOverrides) student.reportOverrides = {};
+  const grades = DB.grades.filter(g => g.studentId === student.id);
+  const set = DB.settings || {};
+  const nowStr = new Date().toLocaleString();
+
+  let rowsHtml = '';
+  let totalCredit = 0;
+  let totalGP = 0;
+  const prevCredit = 0, prevGP = 0;
+
+  if (!grades.length) {
+    rowsHtml = '<tr><td colspan="6" class="ctr" style="padding:12px;">No grades recorded for this semester.</td></tr>';
+  } else {
+    grades.forEach((g, idx) => {
+      const co = DB.courses.find(c => c.id === g.courseId);
+      if (!co) return;
+      totalCredit += Number(co.creditHour || 0);
+      totalGP += Number(g.gradePoint || 0);
+      const isPF = co.gradeMode === 'passfail' || g.letterGrade === 'P';
+      const defTitle = co.title;
+      const defCode = co.code;
+      const defCredit = String(co.creditHour);
+      const defNum = isPF ? '' : fmtNum(g.numberGrade);
+      const defLetter = g.letterGrade || '';
+      const defGP = isPF ? '' : fmtNum(g.gradePoint);
+
+      rowsHtml += '<tr>' +
+        '<td>' + edAttr(student, 'row_' + idx + '_title', defTitle, isAdmin) + '</td>' +
+        '<td class="ctr">' + edAttr(student, 'row_' + idx + '_code', defCode, isAdmin) + '</td>' +
+        '<td class="ctr">' + edAttr(student, 'row_' + idx + '_credit', defCredit, isAdmin) + '</td>' +
+        '<td class="ctr">' + edAttr(student, 'row_' + idx + '_num', defNum, isAdmin) + '</td>' +
+        '<td class="ctr">' + edAttr(student, 'row_' + idx + '_letter', defLetter, isAdmin) + '</td>' +
+        '<td class="ctr">' + edAttr(student, 'row_' + idx + '_gp', defGP, isAdmin) + '</td>' +
+        '</tr>';
+    });
+  }
+
+  const semANG = totalCredit > 0 ? +(totalGP / totalCredit).toFixed(2) : 0;
+  const semALG = totalCredit > 0 ? scale4ToLetter(semANG) : '-';
+  const cumCredit = prevCredit + totalCredit;
+  const cumGP = prevGP + totalGP;
+  const cumANG = cumCredit > 0 ? +(cumGP / cumCredit).toFixed(2) : 0;
+  const cumALG = cumCredit > 0 ? scale4ToLetter(cumANG) : '-';
+
+  const matchedClass = scale4ToRemarkClass(cumANG);
+  const isPass = cumANG >= 1.50;
+  let remarkHtml = '';
+  REMARK_LIST.forEach((rm, j) => {
+    let defMark = '';
+    if (rm === matchedClass) defMark = 'X';
+    if (rm === 'Pass' && isPass && matchedClass !== 'Pass') defMark = 'X';
+    remarkHtml += '<div class="rm-item">' +
+      '<span class="mark-x">' + edAttr(student, 'rm_' + j + '_mark', defMark, isAdmin) + '</span>' +
+      edAttr(student, 'rm_' + j + '_text', rm, isAdmin) +
+      '</div>';
+  });
+
+  const semesterDisplay = (student.semester === 1 || !student.semester) ? 'I' : String(student.semester);
+
+  return '<div class="dtu-report">' +
+    '<div class="dtu-title">' +
+      '<div class="uni">' + edAttr(student, 'uni_title', set.university || 'DEBRE TABOR UNIVERSITY', isAdmin) + '</div>' +
+      '<div class="fac">' + edAttr(student, 'fac_title', set.faculty || 'Freshman Faculty', isAdmin) + '</div>' +
+      '<div class="rep">' + edAttr(student, 'rep_title', 'Grade Report', isAdmin) + '</div>' +
+    '</div>' +
+    '<div class="dtu-dots"></div>' +
+
+    '<div class="dtu-info">' +
+      '<div><b>' + edAttr(student, 'lbl_admission', 'Admission Classification:', isAdmin) + '</b> <u>' +
+        edAttr(student, 'val_admission', student.admission || 'Regular', isAdmin) + '</u></div>' +
+      '<div class="span-2"><b>' + edAttr(student, 'lbl_major', 'Major:', isAdmin) + '</b> <u>' +
+        edAttr(student, 'val_major', student.major || 'Natural Science', isAdmin) + '</u></div>' +
+      '<div><b>' + edAttr(student, 'lbl_program', 'Program:', isAdmin) + '</b> <u>' +
+        edAttr(student, 'val_program', student.program || 'Degree', isAdmin) + '</u></div>' +
+      '<div><b>' + edAttr(student, 'lbl_acYear', 'Ac. Year:', isAdmin) + '</b> <u>' +
+        edAttr(student, 'val_acYear', student.acYear || '2024/2025', isAdmin) + '</u></div>' +
+      '<div><b>' + edAttr(student, 'lbl_section', 'Section:', isAdmin) + '</b> <u>' +
+        edAttr(student, 'val_section', student.section || '9', isAdmin) + '</u></div>' +
+      '<div><b>' + edAttr(student, 'lbl_year', 'Year:', isAdmin) + '</b> <u>' +
+        edAttr(student, 'val_year', student.year || '1', isAdmin) + '</u></div>' +
+      '<div><b>' + edAttr(student, 'lbl_semester', 'Semester:', isAdmin) + '</b> <u>' +
+        edAttr(student, 'val_semester', semesterDisplay, isAdmin) + '</u></div>' +
+      '<div class="span-2"><b>' + edAttr(student, 'lbl_studentName', 'Student Name:', isAdmin) + '</b> <u>' +
+        edAttr(student, 'val_studentName', student.name, isAdmin) + '</u></div>' +
+      '<div><b>' + edAttr(student, 'lbl_studentId', 'Student ID:', isAdmin) + '</b> <u>' +
+        edAttr(student, 'val_studentId', student.studentId, isAdmin) + '</u></div>' +
+    '</div>' +
+    '<div class="dtu-dots"></div>' +
+
+    '<table class="dtu-table">' +
+      '<thead><tr>' +
+        '<th style="width:37%;">' + edAttr(student, 'th_title', 'Course Title', isAdmin) + '</th>' +
+        '<th style="width:17%;">' + edAttr(student, 'th_code', 'Course Code', isAdmin) + '</th>' +
+        '<th style="width:8%;">' + edAttr(student, 'th_credit', 'Credit', isAdmin) + '</th>' +
+        '<th style="width:13%;">' + edAttr(student, 'th_num', 'Number Grade', isAdmin) + '</th>' +
+        '<th style="width:11%;">' + edAttr(student, 'th_letter', 'Letter Grade', isAdmin) + '</th>' +
+        '<th style="width:14%;">' + edAttr(student, 'th_gp', 'Grade Point', isAdmin) + '</th>' +
+      '</tr></thead>' +
+      '<tbody>' +
+        rowsHtml +
+        '<tr class="total-row">' +
+          '<td colspan="2" style="text-align:right;border-right:none;">' +
+            edAttr(student, 'lbl_total', 'Total', isAdmin) + '</td>' +
+          '<td class="ctr" style="border-left:none;">' +
+            edAttr(student, 'val_total_credit', totalCredit.toFixed(2), isAdmin) + '</td>' +
+          '<td></td><td></td>' +
+          '<td class="ctr">' + edAttr(student, 'val_total_gp', fmtNum(totalGP), isAdmin) + '</td>' +
+        '</tr>' +
+      '</tbody>' +
+    '</table>' +
+
+    '<table class="dtu-table dtu-summary">' +
+      '<thead><tr>' +
+        '<th style="width:36%;">' + edAttr(student, 'th_summary', 'Summary', isAdmin) + '</th>' +
+        '<th style="width:15%;">' + edAttr(student, 'th_sumCredit', 'Credit', isAdmin) + '</th>' +
+        '<th style="width:17%;">' + edAttr(student, 'th_sumGP', 'GP', isAdmin) + '</th>' +
+        '<th style="width:15%;">' + edAttr(student, 'th_sumANG', 'ANG', isAdmin) + '</th>' +
+        '<th style="width:17%;">' + edAttr(student, 'th_sumALG', 'ALG', isAdmin) + '</th>' +
+      '</tr></thead>' +
+      '<tbody>' +
+        '<tr>' +
+          '<td class="lbl">' + edAttr(student, 'lbl_prevTotal', 'Previous Total', isAdmin) + '</td>' +
+          '<td>' + edAttr(student, 'val_prev_credit', '-', isAdmin) + '</td>' +
+          '<td>' + edAttr(student, 'val_prev_gp', '-', isAdmin) + '</td>' +
+          '<td>' + edAttr(student, 'val_prev_ang', '-', isAdmin) + '</td>' +
+          '<td>' + edAttr(student, 'val_prev_alg', '-', isAdmin) + '</td>' +
+        '</tr>' +
+        '<tr>' +
+          '<td class="lbl">' + edAttr(student, 'lbl_semTotal', 'Semester Total', isAdmin) + '</td>' +
+          '<td>' + edAttr(student, 'val_sem_credit', fmtNum(totalCredit), isAdmin) + '</td>' +
+          '<td>' + edAttr(student, 'val_sem_gp', fmtNum(totalGP), isAdmin) + '</td>' +
+          '<td>' + edAttr(student, 'val_sem_ang', semANG.toFixed(2), isAdmin) + '</td>' +
+          '<td>' + edAttr(student, 'val_sem_alg', semALG, isAdmin) + '</td>' +
+        '</tr>' +
+        '<tr>' +
+          '<td class="lbl">' + edAttr(student, 'lbl_cumulative', 'Cumulative', isAdmin) + '</td>' +
+          '<td>' + edAttr(student, 'val_cum_credit', fmtNum(cumCredit), isAdmin) + '</td>' +
+          '<td>' + edAttr(student, 'val_cum_gp', fmtNum(cumGP), isAdmin) + '</td>' +
+          '<td>' + edAttr(student, 'val_cum_ang', cumANG.toFixed(2), isAdmin) + '</td>' +
+          '<td>' + edAttr(student, 'val_cum_alg', cumALG, isAdmin) + '</td>' +
+        '</tr>' +
+      '</tbody>' +
+    '</table>' +
+
+    '<div class="dtu-remark">' +
+      '<div class="rm-title">' + edAttr(student, 'lbl_remark', 'Remark', isAdmin) + '</div>' +
+      '<div class="rm-list">' + remarkHtml + '</div>' +
+    '</div>' +
+
+    '<div class="dtu-sig-row">' +
+      '<div>' +
+        '<div class="sig-title">' + edAttr(student, 'lbl_regTitle', 'Registrar Recorder', isAdmin) + '</div>' +
+        '<div>' + edAttr(student, 'lbl_regName', 'Name:', isAdmin) + ' <b>' +
+          edAttr(student, 'val_regName', set.registrarName || 'Saba Zewdu Zegeye', isAdmin) + '</b></div>' +
+        '<div>' + edAttr(student, 'lbl_regSig', 'Signature:', isAdmin) + ' ' +
+          edAttr(student, 'val_regSig', '______________________', isAdmin) + '</div>' +
+        '<div>' + edAttr(student, 'lbl_regDate', 'Date:', isAdmin) + ' <b>' +
+          edAttr(student, 'val_regDate', set.reportDateText || '21 Feb 2025', isAdmin) + '</b></div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="sig-title">' + edAttr(student, 'lbl_deanTitle', 'Dean/Vice Dean', isAdmin) + '</div>' +
+        '<div>' + edAttr(student, 'lbl_deanName', 'Name:', isAdmin) + ' ' +
+          edAttr(student, 'val_deanName', set.deanName || '______________________', isAdmin) + '</div>' +
+        '<div>' + edAttr(student, 'lbl_deanSig', 'Signature:', isAdmin) + ' ' +
+          edAttr(student, 'val_deanSig', '______________________', isAdmin) + '</div>' +
+        '<div>' + edAttr(student, 'lbl_deanDate', 'Date:', isAdmin) + ' ' +
+          edAttr(student, 'val_deanDate', '______________________', isAdmin) + '</div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="dtu-gen-line">' +
+      edAttr(student, 'val_footer_prefix', 'Report is generated by ', isAdmin) +
+      edAttr(student, 'val_generatedBy', set.generatedBy || 'Saba Zewdu', isAdmin) +
+      edAttr(student, 'val_footer_mid', ' on: ', isAdmin) +
+      edAttr(student, 'val_generatedTime', nowStr, isAdmin) +
+    '</div>' +
+  '</div>';
+}
+
+/* =========================================================
+   USERS & CONFIG (Admin)
+========================================================= */
+function viewUsers() {
+  const set = DB.settings || {};
+  let html = '<div class="panel">' +
+    '<div class="panel-head"><h3>University & Report Config (Admin)</h3></div>' +
+    '<div class="toolbar">' +
+      '<input id="cfgUni" value="' + esc(set.university || 'DEBRE TABOR UNIVERSITY') + '" placeholder="University" style="flex:1;min-width:150px;">' +
+      '<input id="cfgFac" value="' + esc(set.faculty || 'Freshman Faculty') + '" placeholder="Faculty" style="flex:1;min-width:140px;">' +
+      '<input id="cfgReg" value="' + esc(set.registrarName || 'Saba Zewdu Zegeye') + '" placeholder="Registrar Name" style="flex:1;min-width:150px;">' +
+      '<div class="btn btn-primary btn-sm" role="button" onclick="saveConfig()">Save Config</div>' +
+    '</div></div>';
+
+  html += '<div class="panel">' +
+    '<div class="panel-head"><h3>System Users / Staff (' + DB.users.length + ')</h3>' +
+    '<div class="btn btn-primary btn-sm" role="button" data-action="add-user">+ Add Staff/Instructor</div></div>' +
+    '<table><thead><tr><th>Name</th><th>Login Username</th><th>Phone</th><th>Role</th><th>Actions</th></tr></thead><tbody>';
+  DB.users.forEach(u => {
+    html += '<tr>' +
+      '<td>' + esc(u.name) + '</td>' +
+      '<td>' + esc(u.identifier || u.username || '—') + '</td>' +
+      '<td>' + esc(u.phone || '—') + '</td>' +
+      '<td><span class="badge badge-B">' + esc(u.role) + '</span></td>' +
+      '<td>' +
+        '<div class="btn btn-outline btn-sm" role="button" data-action="edit-user" data-id="' + u.id + '">Edit</div> ' +
+        '<div class="btn btn-danger btn-sm" role="button" data-action="del-user" data-id="' + u.id + '">Delete</div>' +
+      '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+  return html;
+}
+function saveConfig() {
+  DB.settings.university = document.getElementById('cfgUni').value.trim() || 'DEBRE TABOR UNIVERSITY';
+  DB.settings.faculty = document.getElementById('cfgFac').value.trim() || 'Freshman Faculty';
+  DB.settings.registrarName = document.getElementById('cfgReg').value.trim() || 'Saba Zewdu Zegeye';
+  save();
+  toast('✅ Config saved');
+}
+function openUserModal(user) {
+  const u = user || { name: '', identifier: '', phone: '', password: '', role: 'instructor' };
+  const body =
+    '<form>' +
+      '<div class="field"><label>Full Name</label><input name="name" value="' + esc(u.name) + '" required></div>' +
+      '<div class="field"><label>Login Username (Admin registers this)</label><input name="identifier" value="' + esc(u.identifier || u.username || '') + '" required></div>' +
+      '<div class="field"><label>Phone</label><input name="phone" value="' + esc(u.phone || '') + '"></div>' +
+      '<div class="field"><label>Password</label><input name="password" value="' + esc(u.password) + '" required></div>' +
+      '<div class="field"><label>Role</label><select name="role">' +
+        '<option value="instructor" ' + (u.role === 'instructor' ? 'selected' : '') + '>Instructor (Staff)</option>' +
+        '<option value="admin" ' + (u.role === 'admin' ? 'selected' : '') + '>Admin</option>' +
+        '<option value="registrar" ' + (u.role === 'registrar' ? 'selected' : '') + '>Registrar</option>' +
+      '</select></div>' +
+      '<div class="modal-foot">' +
+        '<div class="btn btn-outline" role="button" onclick="closeModal()">Cancel</div>' +
+        '<div class="btn btn-primary" role="button" onclick="submitModalForm(this)">' + (user ? 'Update' : 'Create') + '</div>' +
+      '</div>' +
+    '</form>';
+  showModal(user ? 'Edit User' : 'Add User', body, fd => {
+    const data = Object.fromEntries(fd.entries());
+    data.username = data.identifier;
+    if (user) {
+      Object.assign(DB.users.find(x => x.id === user.id), data);
+    } else {
+      if (DB.users.some(x => (x.identifier || x.username || '').toLowerCase() === data.identifier.toLowerCase())) {
+        toast('❌ Username already exists'); return;
+      }
+      data.id = nextId(DB.users);
+      DB.users.push(data);
+    }
+    save(); closeModal(); render();
+    toast(user ? '✅ User updated' : '✅ User added');
+  });
+}
+
+/* =========================================================
+   MODAL & GLOBAL EVENTS
+========================================================= */
+let modalSubmitHandler = null;
+
+function showModal(title, bodyHTML, onSubmit) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHTML;
+  document.getElementById('modal').classList.remove('hidden');
+  modalSubmitHandler = onSubmit;
+  const form = document.querySelector('#modalBody form');
+  if (form) {
+    form.onsubmit = e => {
+      e.preventDefault();
+      if (modalSubmitHandler) modalSubmitHandler(new FormData(form));
+    };
+  }
+}
+function submitModalForm(el) {
+  const form = el.closest('form');
+  if (form && modalSubmitHandler) {
+    modalSubmitHandler(new FormData(form));
+  }
+}
+function closeModal() {
+  document.getElementById('modal').classList.add('hidden');
+  document.getElementById('modalBody').innerHTML = '';
+  modalSubmitHandler = null;
+}
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+  const id = +btn.dataset.id;
+
+  switch (action) {
+    case 'add-student':  openStudentModal(null); break;
+    case 'edit-student': openStudentModal(DB.students.find(s => s.id === id)); break;
+    case 'del-student':
+      if (confirm('Delete this student and all their grades?')) {
+        DB.students = DB.students.filter(s => s.id !== id);
+        DB.grades = DB.grades.filter(g => g.studentId !== id);
+        Object.keys(DB.enrollments || {}).forEach(cid => {
+          DB.enrollments[cid] = DB.enrollments[cid].filter(sid => sid !== id);
+        });
+        save(); render(); toast('🗑️ Student deleted');
+      }
+      break;
+
+    case 'add-course':  openCourseModal(null); break;
+    case 'edit-course': openCourseModal(DB.courses.find(c => c.id === id)); break;
+    case 'del-course':
+      if (confirm('Delete this course and its grades?')) {
+        DB.courses = DB.courses.filter(c => c.id !== id);
+        DB.grades = DB.grades.filter(g => g.courseId !== id);
+        if (DB.enrollments) delete DB.enrollments[id];
+        save(); render(); toast('🗑️ Course deleted');
+      }
+      break;
+
+    case 'open-course-assess':
+      selectedAdminAssessCourseId = id;
+      setView('assessments');
+      break;
+
+    case 'add-user':  openUserModal(null); break;
+    case 'edit-user': openUserModal(DB.users.find(u => u.id === id)); break;
+    case 'del-user':
+      if (confirm('Delete this user?')) {
+        DB.users = DB.users.filter(u => u.id !== id);
+        save(); render(); toast('🗑️ User deleted');
+      }
+      break;
+  }
+});
+
+/* =========================================================
+   BOOT
+========================================================= */
+seedData();
+document.getElementById('loginWrap').style.display = 'flex';
+</script>
+</body>
+</html>
